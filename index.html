@@ -137,10 +137,10 @@ button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 <div class="app">
   <header class="carimbo">
     <h1>Maquete Casa-Escritório</h1>
-    <div class="cell"><b>Fonte</b><span>desenhos + fotos da rua</span></div>
+    <div class="cell"><b>Fonte</b><span>planta oficial (as built) + fotos</span></div>
     <div class="cell"><b>Pavimentos</b><span>térreo + superior</span></div>
     <div class="cell"><b>Área interna</b><span id="areaTotal">≈ — m²</span></div>
-    <div class="cell"><b>Medidas</b><span>estimadas</span></div>
+    <div class="cell"><b>Medidas</b><span>planta oficial · v12</span></div>
   </header>
 
   <div class="tools">
@@ -171,119 +171,141 @@ button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 (function(){
 'use strict';
 
-/* ---------- dados da casa (metros). Rua lateral em x = 0; rua do portão preto em z = 0 ---------- */
+/* ---------- dados da casa (metros), tirados da PLANTA OFICIAL (as built, arq. Felippe Macedo, nov/2026) ----------
+   x = distância da Rua Vicente Ielpo (lado da piscina) · z = distância da Rua Osório Queiroga (frente, portão preto)
+   Paredes pelo eixo. Áreas = as da planta oficial (internas). prop:true = proposta nova (não existe na planta). */
 var TIPOS = {
   social:  {cor:'#E9D9B8', nome:'Social'},
-  quarto:  {cor:'#C7D7EE', nome:'Quartos e salas'},
+  quarto:  {cor:'#C7D7EE', nome:'Salas'},
   molhado: {cor:'#BCE2D8', nome:'Áreas molhadas'},
   circ:    {cor:'#D9D5CF', nome:'Circulação'},
-  vidro:   {cor:'#CDE8D4', nome:'Salas de vidro'},
+  vidro:   {cor:'#CDE8D4', nome:'Salas de vidro (proposta)'},
   cov:     {cor:'#C9CBC9', nome:'Coberto'},
-  ext:     {cor:'#E4D8C4', nome:'Aberto'}
+  ext:     {cor:'#E4D8C4', nome:'Aberto'},
+  viz:     {cor:'#CBBDF0', nome:'Vizinho'}
 };
 
-var FUNDO = 3.1;   // faixa ao lado da área gourmet que é a garagem coberta do vizinho
 var TERREO = {
   rooms: [
-    {id:'gi', nome:'Área gourmet (antiga garagem interna)', curto:'Área gourmet', tipo:'cov', x0:0, x1:4.7, z0:-FUNDO, z1:6.2 - FUNDO, sides:'', pessoas:14,
-      nota:'Churrasqueira, bancada com pia e cooktop, geladeira, aparador e uma mesa comunitária de 14 lugares. Com cerca de 25 pessoas no escritório, o almoço cabe em dois turnos. Por fora continua sendo a parte preta da esquina.'},
-    {id:'coz', nome:'Cozinha', curto:'Cozinha', tipo:'molhado', x0:4.7, x1:12.5, z0:0, z1:3.1, sides:'NWE',
-      nota:'Começa onde termina a garagem do vizinho; por cima dela fica o andar de cima dele. Bancada na parede do fundo com pia e cooktop, geladeira, ilha com banquetas e armário alto. A passagem para a sala cowork fica do lado oposto à piscina.'},
-    {id:'sala', nome:'Sala cowork', curto:'Cowork', tipo:'social', x0:4.7, x1:12.5, z0:3.1, z1:5.8, sides:'WE', area:30.1,
-      nota:'Duas bancadas longas com baias (8 lugares) e a escada em L no canto: começa do lado da cozinha, colada na parede da piscina, e termina de subir junto à parede da sala de reunião.'},
-    {id:'salab', part:'sala', tipo:'social', x0:7.5, x1:9.3, z0:5.8, z1:10.8, sides:''},
-    {id:'q1', nome:'Sala de reunião (Quarto 1)', curto:'Reunião', tipo:'quarto', x0:4.7, x1:7.5, z0:5.8, z1:10.8,
-      nota:'Mesa de reunião com 7 lugares e TV. Sem janela; a porta dá para o corredor interno.'},
-    {id:'b1', nome:'Banheiro', curto:'Banheiro', tipo:'molhado', x0:9.3, x1:12.5, z0:5.8, z1:10.8,
-      nota:'Bancada com duas cubas e espelho, sanitário e box de vidro. Sem janela; a porta dá para o corredor interno.'},
-    {id:'sala2', nome:'Sala da frente (1ª sala)', curto:'Sala da frente', tipo:'social', x0:4.7, x1:12.5, z0:10.8, z1:15.2, sides:'SWE', pessoas:3,
-      nota:'Primeira sala do térreo, com uma mesa individual e duas mesas perto do banheiro. Tem duas portas, uma do corredor de vidro e outra da sala de reunião grande.'},
-    {id:'patio', nome:'Área da piscina', curto:'Piscina', tipo:'ext', x0:0, x1:4.7, z0:6.2 - FUNDO, z1:11.9, sides:'',
-      nota:'Piscina oval, menor, no meio da área. Do lado da rua fica o muro de azulejo branco.'},
-    {id:'patiob', part:'patio', tipo:'ext', x0:0, x1:2.9, z0:11.9, z1:15.2, sides:''},
-    {id:'s2p', nome:'Sala de 2 pessoas', curto:'Sala 2 pessoas', tipo:'vidro', x0:2.9, x1:4.7, z0:11.9, z1:15.2, sides:'', pessoas:2,
-      nota:'Mini sala com divisórias de vidro, ao lado da piscina e encostada na casa, com uma bancada para duas pessoas. A porta vem da recepção.'},
-    {id:'ent', nome:'Entrada', curto:'Entrada', tipo:'ext', x0:0, x1:1.27, z0:15.2, z1:18.5, sides:'',
-      nota:'Faixa logo depois do portão branco de ripas, antes da recepção.'},
-    {id:'rec', nome:'Recepção', curto:'Recepção', tipo:'vidro', x0:1.27, x1:4.7, z0:15.2, z1:18.5, sides:'',
-      nota:'Fechada com vidro, sem balcão: sofá, puffs, TV grande e plantas. Tem porta para a sala de 2 pessoas e porta para o corredor. A porta vinda do portão é suposição.'},
-    {id:'corr', nome:'Corredor de vidro', curto:'Corredor', tipo:'circ', x0:4.7, x1:6.9, z0:15.2, z1:18.5, sides:'',
-      nota:'Liga a recepção à primeira sala do térreo. Uma linha de vidro separa do cômodo ao lado.'},
-    {id:'prox', nome:'Sala de reunião grande', curto:'Reunião grande', tipo:'ext', x0:6.9, x1:12.5, z0:15.2, z1:18.5, sides:'',
-      nota:'Antiga garagem externa, com mesa de reunião longa de 10 lugares e TV. Tem uma porta para a sala da frente e vidro separando do corredor.'}
+    {id:'vizg', nome:'Garagem do vizinho', curto:'Garagem do vizinho', tipo:'viz', x0:5.06, x1:11.20, z0:0.07, z1:9.50, sides:'', med:'≈ 6,0 × 9,3 m', area:56,
+      nota:'Garagem coberta do vizinho, com portão para a Rua Osório Queiroga. Não faz parte do nosso espaço.'},
+    {id:'gi', nome:'Área gourmet (antiga garagem interna)', curto:'Área gourmet', tipo:'cov', x0:0.08, x1:5.06, z0:0.07, z1:9.50, sides:'', med:'4,84 × 9,3 m', area:45,
+      nota:'A esquina preta. Garagem coberta com telhado metálico, portão de 3,00 m para a Rua Osório Queiroga e aberta para o deck da piscina.'},
+    {id:'patio', nome:'Área da piscina (deck)', curto:'Piscina', tipo:'ext', x0:0.08, x1:5.06, z0:9.50, z1:21.54, sides:'', med:'4,84 × 12 m',
+      nota:'Piscina oval de cerca de 3,5 × 6,0 m (por fora da borda), no meio da faixa ao lado da Rua Vicente Ielpo.'},
+    {id:'serv', nome:'Área com pia (junto à cozinha)', curto:'Área c/ pia', tipo:'molhado', x0:5.06, x1:7.51, z0:9.50, z1:12.22, sides:'NWE', med:'2,45 × 2,56 m', area:6.3,
+      nota:'Bancada com pia. Tem porta para a cozinha, abertura larga para o deck da piscina e uma porta para a garagem da frente.'},
+    {id:'coz', nome:'Cozinha (copa)', curto:'Cozinha', tipo:'molhado', x0:8.31, x1:11.20, z0:9.50, z1:14.60, sides:'NE', med:'3,54 × 4,39 m', area:15.72,
+      nota:'A copa da planta oficial. Abre direto para a sala da escada, sem porta.'},
+    {id:'cozb', part:'coz', tipo:'molhado', x0:7.51, x1:8.31, z0:9.50, z1:12.22, sides:'N'},
+    {id:'cas', nome:'Quarto do caseiro', curto:'Caseiro', tipo:'quarto', x0:5.06, x1:7.51, z0:12.22, z1:14.60, med:'2,30 × 2,23 m', area:5.13,
+      nota:'Quarto pequeno ao lado da cozinha, com janela para a piscina e banheirinho próprio. Ainda em decisão se o caseiro dorme aqui ou só passa o dia.'},
+    {id:'bcas', nome:'Banheiro do caseiro', curto:'WC caseiro', tipo:'molhado', x0:7.51, x1:8.31, z0:12.22, z1:14.60, med:'0,64 × 2,23 m', area:1.4,
+      nota:'Banheirinho com sanitário, porta de correr para o quarto do caseiro.'},
+    {id:'sala', nome:'Sala cowork (com a escada)', curto:'Cowork', tipo:'social', x0:5.06, x1:11.20, z0:14.60, z1:18.25, sides:'WE', med:'5,99 × 3,50 m', area:20.87,
+      nota:'Sala da escada. A escada em L sobe colada na parede da piscina e vira junto à parede da sala de reunião. Largura da escada: 0,90 m.'},
+    {id:'salab', part:'sala', tipo:'social', x0:8.34, x1:9.65, z0:18.25, z1:21.54, sides:''},
+    {id:'b1', nome:'Banheiro', curto:'Banheiro', tipo:'molhado', x0:9.65, x1:11.20, z0:18.25, z1:21.54, med:'1,41 × 3,12 m', area:4.28,
+      nota:'Único banheiro do térreo (fora o do caseiro). Sem janela. Porta de 0,60 m.'},
+    {id:'q1', nome:'Sala de reunião (Quarto 1)', curto:'Reunião', tipo:'quarto', x0:5.06, x1:8.34, z0:18.25, z1:21.54, med:'3,15 × 3,15 m', area:9.92,
+      nota:'Janela para a piscina. Porta de 0,70 m pela passagem do meio.'},
+    {id:'sala2', nome:'Sala da frente (1ª sala)', curto:'Sala da frente', tipo:'social', x0:5.06, x1:11.20, z0:21.54, z1:25.00, sides:'WE', med:'5,99 × 3,33 m', area:20.06,
+      nota:'Primeira sala da casa. Janela larga para a sala de vidro nova. Na parede dos fundos: elemento vazado, a porta P03 e o cobogó de vidro.'},
+    {id:'s2p', nome:'Sala de vidro (antiga "2 pessoas")', curto:'Sala de vidro', tipo:'vidro', prop:true, x0:1.11, x1:5.06, z0:21.54, z1:25.00, sides:'', med:'≈ 3,8 × 3,3 m', area:12.7,
+      nota:'PROPOSTA, debaixo da pérgola. Cabem 4 postos no mínimo da referência (2 mesas de 1,40 × 0,70 em cada parede comprida, 1,90 m entre as fileiras) ou 3 com folga. A lotação final depende de quantos você quer aqui.'},
+    {id:'rec', nome:'Recepção', curto:'Recepção', tipo:'vidro', prop:true, x0:1.11, x1:5.06, z0:25.00, z1:28.12, sides:'', med:'≈ 3,8 × 3,0 m', area:11.5,
+      nota:'PROPOSTA, debaixo da pérgola, logo depois do portão da Rua Vicente Ielpo. Liga a entrada, a sala de vidro e o corredor.'},
+    {id:'corr', nome:'Corredor de vidro', curto:'Corredor', tipo:'vidro', prop:true, x0:5.06, x1:7.06, z0:25.00, z1:28.12, sides:'', med:'≈ 1,9 × 3,0 m', area:5.7,
+      nota:'PROPOSTA, no quintal coberto. Liga a recepção à sala da frente; o cobogó de vidro vira porta.'},
+    {id:'reun', nome:'Sala de reunião grande', curto:'Reunião grande', tipo:'vidro', prop:true, x0:7.06, x1:9.81, z0:25.00, z1:29.63, sides:'S', med:'≈ 4,0 × 3,0 m + 2,7 × 1,5 m', area:15.8,
+      nota:'PROPOSTA, no quintal coberto (antiga garagem externa). Usa a porta P03 que já existe para a sala da frente. O reservatório fica no canto.'},
+    {id:'reunb', part:'reun', tipo:'vidro', x0:9.81, x1:11.20, z0:25.00, z1:28.12, sides:'E'},
+    {id:'res', nome:'Reservatório inferior', curto:'Reservatório', tipo:'circ', x0:9.81, x1:11.20, z0:28.12, z1:29.63, med:'1,24 × 1,36 m',
+      nota:'Caixa d\'água enterrada no canto do quintal (planta oficial).'},
+    {id:'fundos', nome:'Fundos cobertos (toldo)', curto:'Fundos', tipo:'cov', x0:1.11, x1:7.06, z0:28.12, z1:29.63, sides:'', med:'≈ 5,9 × 1,5 m',
+      nota:'Faixa dos fundos, debaixo do toldo.'},
+    {id:'ent', nome:'Entrada (portão da Vicente Ielpo)', curto:'Entrada', tipo:'ext', x0:0.08, x1:1.11, z0:21.54, z1:29.63, sides:'', med:'0,75 m de largura',
+      nota:'Faixa entre o muro da rua e as salas de vidro. O portão de 3,00 m abre aqui.'}
   ],
   openings: [
-    {axis:'x', at:7.5, from:6.45, to:7.2, kind:'door'},
-    {axis:'x', at:9.3, from:6.45, to:7.2, kind:'door'},
-    {axis:'z', at:15.2, from:5.1, to:6.0, kind:'door'},
-    {axis:'z', at:15.2, from:9.75, to:10.5, kind:'door'},
-    {axis:'z', at:6.2 - FUNDO, from:0, to:3.7, kind:'gate'}
+    {axis:'z', at:25.00, from:8.01, to:8.92, kind:'door'},
+    {axis:'z', at:25.00, from:8.92, to:11.20, kind:'cobogo'},
+    {axis:'z', at:25.00, from:5.25, to:6.21, kind:'door'},
+    {axis:'x', at:5.06, from:22.52, to:24.05, kind:'window'},
+    {axis:'x', at:5.06, from:19.34, to:20.48, kind:'window'},
+    {axis:'x', at:5.06, from:14.81, to:16.00, kind:'window'},
+    {axis:'x', at:5.06, from:12.81, to:14.00, kind:'window'},
+    {axis:'x', at:5.06, from:9.81, to:11.62, kind:'door'},
+    {axis:'x', at:8.34, from:18.38, to:19.14, kind:'door'},
+    {axis:'z', at:18.25, from:9.73, to:10.32, kind:'door'},
+    {axis:'z', at:12.22, from:6.58, to:7.44, kind:'door'},
+    {axis:'x', at:7.51, from:11.24, to:12.16, kind:'door'},
+    {axis:'x', at:7.51, from:13.05, to:13.48, kind:'door'},
+    {axis:'z', at:9.50, from:5.15, to:5.85, kind:'door'}
   ],
   extra: [
-    {axis:'z', at:3.1, from:4.7, to:9.7},
-    {axis:'z', at:3.1, from:11.15, to:12.5},
-    {axis:'z', at:6.2 - FUNDO, from:0, to:4.7}
+    {axis:'z', at:25.00, from:5.06, to:11.20},
+    {axis:'z', at:14.60, from:8.31, to:9.65},
+    {axis:'x', at:9.65, from:13.95, to:14.60},
+    {axis:'x', at:5.06, from:0.46, to:9.50},
+    {axis:'x', at:11.20, from:0.07, to:9.50},
+    {axis:'z', at:9.50, from:5.06, to:11.20}
   ],
   vidros: [
-    {axis:'x', at:1.27, from:15.2, to:18.5, portas:[[16.3, 16.9]]},
-    {axis:'z', at:15.2, from:1.27, to:4.7, portas:[[3.3, 4.2]]},
-    {axis:'x', at:4.7, from:15.2, to:18.5, portas:[[15.75, 16.4]]},
-    {axis:'x', at:6.9, from:15.2, to:18.5, portas:[]},
-    {axis:'x', at:2.9, from:11.9, to:15.2, portas:[]},
-    {axis:'z', at:11.9, from:2.9, to:4.7, portas:[]}
+    {axis:'x', at:1.11, from:21.54, to:28.12, portas:[[25.7, 26.6]]},
+    {axis:'z', at:21.54, from:1.11, to:5.06, portas:[]},
+    {axis:'z', at:25.00, from:1.11, to:5.06, portas:[[4.0, 4.85]]},
+    {axis:'z', at:28.12, from:1.11, to:7.06, portas:[]},
+    {axis:'x', at:5.06, from:25.00, to:28.12, portas:[[26.2, 27.1]]},
+    {axis:'x', at:7.06, from:25.00, to:29.63, portas:[]}
   ]
 };
 
 var SUPERIOR = {
   rooms: [
-    {id:'qv', nome:'Sala de vidro', curto:'Sala de vidro', tipo:'social', x0:4.7, x1:12.5, z0:12.35, z1:15.2, pessoas:6,
-      nota:'Na ponta do andar, com vidro em dois lados. Mesa em U no fundo e uma mesa pequena perto da porta dupla.'},
-    {id:'s3', nome:'Sala (ao lado da de vidro)', curto:'Sala', tipo:'quarto', x0:4.7, x1:9.2, z0:9.1, z1:12.35, pessoas:3,
-      nota:'Duas mesas: uma comprida na parede da sala de vidro e uma do outro lado.'},
-    {id:'s1', nome:'Sala', curto:'Sala', tipo:'quarto', x0:4.7, x1:9.2, z0:5.8, z1:9.1, pessoas:1,
-      nota:'Sala individual, com mesa, aparador, sofá e tapete.'},
-    {id:'esc', nome:'Escada', curto:'Escada', tipo:'circ', x0:7.8, x1:9.2, z0:4.8, z1:5.8, sides:'',
-      nota:'Chegada da escada em L que vem do térreo, entre a Sala e a construtora. O vão aberto mostra os degraus descendo; a escada sai direto no corredor e tem o painel de cobogó na fachada. Com o andar de cima na posição nova, esta chegada ficou cerca de 3 m à frente da escada do térreo: falta acertar com as medidas.'},
-    {id:'constr', nome:'Sala da construtora (suíte)', curto:'Construtora', tipo:'quarto', x0:4.7, x1:9.2, z0:0, z1:4.8, pessoas:2,
-      nota:'No fundo do andar, encostada na parte do vizinho, com uma mesa grande. Tem banheiro próprio.'},
-    {id:'bsu', nome:'Banheiro da suíte (posição a confirmar)', curto:'Banho suíte ?', tipo:'molhado', x0:4.7, x1:5.9, z0:3.7, z1:4.8, sides:'NE', lift:0.012,
-      nota:'A suíte tem banheiro, mas a divisão não foi desenhada. A posição aqui é um palpite.'},
-    {id:'bc', nome:'Banheiro compartilhado', curto:'Banheiro', tipo:'molhado', x0:9.2, x1:12.5, z0:0, z1:2.1,
-      nota:'Abre para o corredor. Tem bancada com cuba e espelho, sanitário e box de vidro.'},
-    {id:'hall', nome:'Corredor', curto:'Corredor', tipo:'circ', x0:9.2, x1:12.5, z0:2.1, z1:12.35, sides:'E',
-      nota:'Todas as salas abrem para ele. Tem passadeira, plantas e quadros.'}
+    {id:'qv', nome:'Sala de vidro', curto:'Sala de vidro', tipo:'social', x0:5.06, x1:9.65, z0:25.00, z1:28.17, sides:'N', pessoas:6, med:'4,42 × 3,00 m', area:13.26,
+      nota:'Na ponta do andar, sobre o quintal, com vidro em três lados e toldo. Na v11 ela tinha 7,8 × 2,85 m; a real é bem menor (13,26 m²): a lotação de 6 precisa ser revista.'},
+    {id:'s3', nome:'Sala (ao lado da de vidro)', curto:'Sala', tipo:'quarto', x0:5.06, x1:8.33, z0:21.53, z1:25.00, pessoas:3, med:'3,09 × 3,33 m', area:10.29,
+      nota:'Janela para a piscina e uma janela para a sala de vidro.'},
+    {id:'s1', nome:'Sala (individual)', curto:'Sala', tipo:'quarto', x0:5.06, x1:8.33, z0:18.24, z1:21.53, pessoas:1, med:'3,09 × 3,15 m', area:9.73,
+      nota:'Sala individual, com janela para a piscina.'},
+    {id:'esc', nome:'Chegada da escada', curto:'Escada', tipo:'circ', x0:5.06, x1:8.33, z0:17.19, z1:18.24, sides:'NS', med:'0,90 m de largura',
+      nota:'Faixa da escada, com elemento vazado na fachada da piscina. A escada chega junto à circulação.'},
+    {id:'constr', nome:'Sala da construtora', curto:'Construtora', tipo:'quarto', x0:5.06, x1:8.33, z0:12.17, z1:17.19, pessoas:2, med:'3,09 × 4,87 m', area:15.05,
+      nota:'Janela para a piscina. O banheiro de 4,03 m² abre só para esta sala (é a suíte).'},
+    {id:'bc4', nome:'Banheiro da construtora', curto:'WC suíte', tipo:'molhado', x0:5.06, x1:7.42, z0:10.10, z1:12.17, med:'2,20 × 1,90 m', area:4.03,
+      nota:'Banheiro com porta pela sala da construtora.'},
+    {id:'vao', nome:'Quadrado marcado com X (a confirmar)', curto:'X ?', tipo:'circ', x0:7.42, x1:9.65, z0:10.10, z1:12.17, med:'2,22 × 1,90 m',
+      nota:'A planta oficial marca este quadrado com um X e sem porta. Pode ser vão, caixa d\'água ou outra coisa: confirmar.'},
+    {id:'bc', nome:'Banheiro compartilhado', curto:'Banheiro', tipo:'molhado', x0:8.33, x1:9.65, z0:12.17, z1:15.26, sides:'NSWE', med:'1,18 × 2,95 m', area:3.49,
+      nota:'Abre para o fim da circulação. Sem janela.'},
+    {id:'hall', nome:'Circulação', curto:'Circulação', tipo:'circ', x0:8.33, x1:9.65, z0:15.26, z1:25.00, sides:'E', med:'1,18 × 9,60 m',
+      nota:'Corredor de 1,18 m de largura. Todas as salas abrem para ele.'}
   ],
   openings: [
-    {axis:'z', at:12.35, from:9.6, to:10.9, kind:'door'},
-    {axis:'x', at:9.2, from:9.4, to:10.05, kind:'door'},
-    {axis:'x', at:9.2, from:6.1, to:6.7, kind:'door'},
-    {axis:'x', at:9.2, from:2.35, to:2.95, kind:'door'},
-    {axis:'z', at:2.1, from:11.45, to:12.05, kind:'door'},
-    {axis:'z', at:3.7, from:5.05, to:5.7, kind:'door'},
-    {axis:'x', at:4.7, from:12.65, to:15.0, kind:'glass'},
-    {axis:'z', at:15.2, from:5.5, to:11.8, kind:'glass'},
-    {axis:'x', at:4.7, from:9.8, to:11.6, kind:'window'},
-    {axis:'x', at:4.7, from:6.6, to:8.4, kind:'window'},
-    {axis:'x', at:4.7, from:4.9, to:5.7, kind:'cobogo'},
-    {axis:'x', at:4.7, from:4.0, to:4.5, kind:'window'},
-    {axis:'x', at:4.7, from:0.6, to:2.0, kind:'window'},
-    {axis:'x', at:12.5, from:5.0, to:6.0, kind:'cobogo'},
-    {axis:'x', at:12.5, from:9.0, to:10.0, kind:'cobogo'}
+    {axis:'z', at:25.00, from:8.68, to:9.35, kind:'door'},
+    {axis:'z', at:25.00, from:6.11, to:7.30, kind:'window'},
+    {axis:'x', at:8.33, from:21.62, to:22.48, kind:'door'},
+    {axis:'x', at:8.33, from:20.62, to:21.43, kind:'door'},
+    {axis:'x', at:8.33, from:16.29, to:17.10, kind:'door'},
+    {axis:'x', at:8.33, from:17.19, to:18.24, kind:'door'},
+    {axis:'z', at:15.26, from:8.97, to:9.58, kind:'door'},
+    {axis:'z', at:12.17, from:6.63, to:7.25, kind:'door'},
+    {axis:'x', at:5.06, from:22.72, to:23.81, kind:'window'},
+    {axis:'x', at:5.06, from:19.34, to:20.48, kind:'window'},
+    {axis:'x', at:5.06, from:14.10, to:15.24, kind:'window'},
+    {axis:'x', at:5.06, from:17.25, to:18.18, kind:'cobogo'}
   ],
-  extra: [{axis:'x', at:4.7, from:4.8, to:5.8}],
-  vidros: []
+  extra: [{axis:'x', at:5.06, from:17.19, to:18.24}],
+  vidros: [
+    {axis:'z', at:28.17, from:5.06, to:9.65, portas:[]},
+    {axis:'x', at:5.06, from:25.00, to:28.17, portas:[]},
+    {axis:'x', at:9.65, from:25.00, to:28.17, portas:[]}
+  ]
 };
 
-var LOTE = {x0:0, x1:12.5, z0:-FUNDO, z1:18.5};
-var RECUO = 3.3;   // em cima da nossa cozinha o andar é do vizinho; o nosso começa depois
-var CASA = {x0:4.7, x1:12.5, z0:RECUO, z1:18.5};   // projeção do andar de cima: termina junto com o fim do muro dos portões brancos
-(function(){   // a planta de cima foi desenhada a partir do zero: aqui ela anda RECUO para a frente
-  function av(v){ return Math.round((v + RECUO) * 100) / 100; }
-  SUPERIOR.rooms.forEach(function(r){ r.z0 = av(r.z0); r.z1 = av(r.z1); });
-  SUPERIOR.openings.concat(SUPERIOR.extra, SUPERIOR.vidros).forEach(function(o){
-    if (o.axis === 'z') o.at = av(o.at); else { o.from = av(o.from); o.to = av(o.to); }
-  });
-})();
+var LOTE = {x0:0, x1:11.28, z0:0, z1:29.72};
+var CASA = {x0:5.06, x1:9.65, z0:10.10, z1:28.17};   // projeção do andar de cima
 var H = 1.5, T = 0.14, GAP = 5, FH = 2.8;
 
 /* ---------- utilidades ---------- */
@@ -416,25 +438,20 @@ function buildFloor(def, group, andar){
 buildFloor(TERREO, gT, 'Térreo');
 buildFloor(SUPERIOR, gS, 'Superior');
 
-/* grupos extras: móveis (não esticam), muros baixos do corte e casca de fora */
+/* grupos extras: muros baixos do corte, casca de fora e detalhes do térreo */
 var fT = new THREE.Group(), fS = new THREE.Group(), muros = new THREE.Group(), shell = new THREE.Group();
 scene.add(fT, fS, muros, shell);
-fS.position.z = RECUO;   // os móveis de cima acompanham o andar
 var matVidro = new THREE.MeshLambertMaterial({color:0x6FCF97, transparent:true, opacity:0.38});
-var matMesa = new THREE.MeshLambertMaterial({color:0xE2B23C});
-var matPe = new THREE.MeshLambertMaterial({color:0x8A6A1F});
-var matCadeira = new THREE.MeshLambertMaterial({color:0x3A3F47});
 var matPreto = new THREE.MeshLambertMaterial({color:0x1F2023});
-var matOnda = new THREE.MeshLambertMaterial({color:0x2C2E33});
-var matEnrolar = new THREE.MeshLambertMaterial({color:0x44474D});
 var matAzulejo = new THREE.MeshLambertMaterial({color:0xECEAE4});
 var matFaixa = new THREE.MeshLambertMaterial({color:0x2F4FA8});
 var matBranco = new THREE.MeshLambertMaterial({color:0xF6F6F3});
 var matTelha = new THREE.MeshLambertMaterial({color:0xB8573A});
 var matCalcada = new THREE.MeshLambertMaterial({color:0xD9D3C6});
-var matVizinho = new THREE.MeshLambertMaterial({color:0xB9A7E6}), matVizTelha = new THREE.MeshLambertMaterial({color:0x6E55B0});
-var matVizClaro = new THREE.MeshLambertMaterial({color:0xE6DEFA}), matVizJanela = new THREE.MeshLambertMaterial({color:0x2B3440}), matVizPortao = new THREE.MeshLambertMaterial({color:0x2A2C31});
+var matMetal = new THREE.MeshLambertMaterial({color:0x9EA3A8});
+var matVizinho = new THREE.MeshLambertMaterial({color:0xB9A7E6, transparent:true, opacity:0.55}), matVizTelha = new THREE.MeshLambertMaterial({color:0x6E55B0, transparent:true, opacity:0.6});
 var matCobertura = new THREE.MeshLambertMaterial({color:0xC9C6BF});
+var matRipas = new THREE.MeshLambertMaterial({color:0xF2F2EE, transparent:true, opacity:0.75});
 
 function vidro(g, v){
   subtract([[v.from, v.to]], v.portas).forEach(function(iv){ wall(g, v.axis, v.at, iv[0], iv[1], 0, H, matVidro, true, 0.05); });
@@ -448,317 +465,97 @@ box(lot, LOTE.x0-0.4, LOTE.x1+0.4, -0.22, -0.125, LOTE.z0-0.4, LOTE.z1+0.4, lotM
 box(lot, -2.4, -0.4, -0.22, -0.14, LOTE.z0-2.4, LOTE.z1+0.4, matCalcada, false);
 box(lot, -0.4, LOTE.x1+0.4, -0.22, -0.14, LOTE.z0-2.4, LOTE.z0-0.4, matCalcada, false);
 var matBar = new THREE.MeshBasicMaterial({color:0x566779});
-box(lot, 0, 5, -0.12, -0.06, 19.75, 19.85, matBar, false);
-[0,1,2,3,4,5].forEach(function(i){ box(lot, i-0.02, i+0.02, -0.12, -0.06, 19.75, 20.0, matBar, false); });
+box(lot, 0, 5, -0.12, -0.1, LOTE.z1 + 0.9, LOTE.z1 + 1.0, matBar, false);
+box(lot, 0, 0.06, -0.12, 0.05, LOTE.z1 + 0.8, LOTE.z1 + 1.1, matBar, false);
+box(lot, 4.94, 5, -0.12, 0.05, LOTE.z1 + 0.8, LOTE.z1 + 1.1, matBar, false);
 function palmeira(x, z){
   var tr = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 2.6, 8), new THREE.MeshLambertMaterial({color:0x8B7355}));
-  tr.position.set(x, 1.2, z); lot.add(tr);
+  tr.position.set(x, 1.3, z); lot.add(tr);
   var co = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), new THREE.MeshLambertMaterial({color:0x4E9A4A}));
-  co.scale.set(1.15, 0.42, 1.15); co.position.set(x, 2.7, z); lot.add(co);
+  co.scale.set(1.1, 0.35, 1.1); co.position.set(x, 2.7, z); lot.add(co);
 }
-palmeira(-1.3, -0.5); palmeira(-1.3, 9.0); palmeira(-1.3, 14.9); palmeira(11.5, LOTE.z0 - 1.3);
+palmeira(-1.3, 1.2); palmeira(-1.3, 12.0); palmeira(-1.3, 20.5);
 
-/* muros baixos (só nas vistas em corte) */
+/* muros baixos (vistas em corte): Rua Vicente Ielpo em x = 0, Rua Osório Queiroga em z = 0 */
 var MH = 1.1;
-wall(muros, 'x', 0, -FUNDO, 11.5, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'x', 0, 11.5, 14.3, 0, MH, matGate, false, 0.05);          // portão duplo branco
-wall(muros, 'x', 0, 14.3, 15.8, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'x', 0, 15.8, 18.05, 0, MH, matGate, false, 0.05);         // portão de ripas (entrada)
-wall(muros, 'x', 0, 18.05, 18.5, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', 18.5, 0, 12.5, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'x', 12.5, 15.2, 18.5, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', -FUNDO, 0, 1.05, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', -FUNDO, 4.45, 4.7, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', -FUNDO, 1.05, 4.45, 0, MH, matGate, false, 0.05);           // portão preto de enrolar
+wall(muros, 'x', 0.08, 0.07, 24.78, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'x', 0.08, 24.78, 27.79, 0, MH, matGate, false, 0.05);           // portão da Vicente Ielpo (entrada)
+wall(muros, 'x', 0.08, 27.79, 29.63, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'z', 0.07, 0.08, 0.35, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'z', 0.07, 0.35, 3.34, 0, MH, matGate, false, 0.05);              // portão preto (área gourmet)
+wall(muros, 'z', 0.07, 3.34, 7.14, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'z', 0.07, 7.14, 10.13, 0, MH, matGate, false, 0.05);             // portão da garagem do vizinho
+wall(muros, 'z', 0.07, 10.13, 11.20, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'z', 29.63, 0.08, 11.20, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'x', 11.20, 21.54, 29.63, 0, MH, matMuro, true, 0.15, true);
+wall(muros, 'x', 11.20, 9.50, 21.54, 0, MH, matMuro, true, 0.15, true);
 
-/* vizinho. Em cima: bloco fechado em outra cor, colado no nosso andar (estica junto na vista de fora).
-   Embaixo: só o piso da garagem dele, em outra cor, e os muros baixos das divisas. */
-box(gS, CASA.x0 - 0.06, CASA.x1 + 0.08, 0, H, -0.08, RECUO - 0.08, matVizinho, true);
-box(lot, CASA.x0 + 0.07, CASA.x1, -0.125, -0.02, -FUNDO, -0.07, matVizClaro, false);
-wall(muros, 'x', 4.7, -FUNDO, 0, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'x', 12.5, -FUNDO, 0, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', -FUNDO, 4.7, 5.9, 0, MH, matMuro, true, 0.12, true);
-wall(muros, 'z', -FUNDO, 5.9, 9.1, 0, MH, matGate, false, 0.05);
-wall(muros, 'z', -FUNDO, 9.1, 12.5, 0, MH, matMuro, true, 0.12, true);
-
-/* casca de fora, conforme as fotos da rua */
+/* casca de fora (modo "Por fora") */
 (function(){
-  function azulejo(axis, at, a, b, h){ wall(shell, axis, at, a, b, 0, h, matAzulejo, true, 0.14, true); wall(shell, axis, at, a, b, h, h+0.12, matFaixa, false, 0.2, true); }
-  var canto = new THREE.Group(); canto.position.z = -FUNDO; shell.add(canto);   // a esquina fica FUNDO para trás do resto
-  // esquina preta: garagem interna (muro, portão de enrolar, testeira ondulada, laje branca)
-  wall(canto, 'z', 0, 0, 1.05, 0, 2.6, matPreto, true, 0.16, true);
-  wall(canto, 'z', 0, 4.45, 4.7, 0, 2.6, matPreto, true, 0.16, true);
-  wall(canto, 'z', 0, 1.05, 4.45, 0, 2.6, matEnrolar, true, 0.08);
-  wall(canto, 'z', 0, 0, 4.7, 2.6, 4.3, matOnda, true, 0.1, true);
-  wall(canto, 'x', 0, 0, 6.2, 0, 2.6, matPreto, true, 0.16, true);
-  wall(canto, 'x', 0, 0, 6.2, 2.6, 4.3, matOnda, true, 0.1, true);
-  box(canto, -0.35, 4.63, 4.3, 4.45, -0.35, 6.2, matBranco, true);
-  // forro claro por dentro da área gourmet (por fora continua preto)
-  box(canto, 0.085, 0.1, 0, 4.3, 0.085, 6.2, matWall, false);
-  box(canto, 0.1, 1.05, 0, 4.3, 0.085, 0.1, matWall, false);
-  box(canto, 4.45, 4.63, 0, 4.3, 0.085, 0.1, matWall, false);
-  box(canto, 1.05, 4.45, 2.6, 4.3, 0.085, 0.1, matWall, false);
-  box(canto, 0.1, 4.63, 4.27, 4.3, 0.1, 6.2, matWall, false);
-  // muro de azulejo branco com faixa azul, portão duplo, pilar e portão de ripas
-  azulejo('x', 0, 6.2 - FUNDO, 11.5, 2.2);
-  wall(shell, 'x', 0, 11.5, 14.3, 0, 2.15, matBranco, true, 0.06);
-  azulejo('x', 0, 14.3, 15.8, 2.4);
-  for (var i = 0; i < 10; i++) { if (i > 2 && i < 6) continue; wall(shell, 'x', 0, 15.8, 18.05, 0.08 + i*0.22, 0.2 + i*0.22, matBranco, false, 0.06); }
-  wall(shell, 'x', 0, 15.8, 18.05, 0.74, 1.4, matVidro, false, 0.04);
-  azulejo('x', 0, 18.05, 18.5, 2.4);
-  azulejo('z', -FUNDO - 0.28, 4.8, 12.5, 2.2);
-  wall(shell, 'z', 18.5, 0, 12.5, 0, 2.6, matMuro, true, 0.14, true);
-  wall(shell, 'x', 12.5, 15.2, 18.5, 0, 2.6, matMuro, true, 0.14, true);
-  // cobertura da entrada e da antiga garagem externa
-  box(shell, 0.05, 4.62, 2.72, 2.8, 11.9, 15.2, matCobertura, true);
-  box(shell, 0.05, 12.45, 2.72, 2.8, 15.2, 18.45, matCobertura, true);
-  // telhado de telha de uma água e beiral
+  function azulejo(axis, at, a, b, h){ wall(shell, axis, at, a, b, 0, h, matAzulejo, true, 0.15, true); wall(shell, axis, at, a, b, h, h+0.12, matFaixa, false, 0.2, true); }
+  // muro de azulejo da Rua Vicente Ielpo, com o portão branco de ripas
+  azulejo('x', 0.08, 9.50, 24.78, 2.2); azulejo('x', 0.08, 27.79, 29.63, 2.2);
+  wall(shell, 'x', 0.08, 24.78, 27.79, 0, 2.2, matRipas, true, 0.06);
+  wall(shell, 'z', 29.63, 0.08, 11.20, 0, 2.2, matMuro, true, 0.15, true);
+  // esquina preta: área gourmet com portão preto
+  wall(shell, 'x', 0.08, 0.07, 9.50, 0, 3.3, matPreto, true, 0.15, true);
+  wall(shell, 'z', 0.07, 0.08, 0.35, 0, 3.3, matPreto, true, 0.15, true);
+  wall(shell, 'z', 0.07, 3.34, 5.06, 0, 3.3, matPreto, true, 0.15, true);
+  wall(shell, 'z', 0.07, 0.35, 3.34, 2.2, 3.3, matPreto, true, 0.15);
+  wall(shell, 'z', 0.07, 0.35, 3.34, 0, 2.2, matGate, false, 0.05);
+  box(shell, 0.0, 5.13, 3.3, 3.42, 0.0, 9.50, matMetal, true);                 // telhado metálico (10%)
+  // garagem do vizinho: muros de azulejo, portão escuro e telhado metálico
+  azulejo('z', 0.07, 5.06, 7.14, 2.2); azulejo('z', 0.07, 10.13, 11.20, 2.2);
+  wall(shell, 'z', 0.07, 7.14, 10.13, 0, 2.2, matGate, false, 0.05);
+  box(shell, 5.06, 11.28, 2.9, 3.0, 0.0, 9.50, matMetal, true);                // telhado metálico (5%)
+  // vizinho em cima (posição ESTIMADA: o levantamento não entrou na casa dele)
+  box(shell, 5.06, 11.20, 3.0, 2*FH, 4.5, 9.50, matVizinho, true);
+  box(shell, 5.06, 11.20, 2*FH, 2*FH + 0.12, 4.3, 9.50, matVizTelha, true);
+  // laje sobre o térreo onde não há andar de cima + pérgola + toldo
+  box(shell, 9.65, 11.20, FH, FH + 0.12, 9.50, 28.17, matCobertura, true);
+  box(shell, 5.06, 9.65, FH, FH + 0.12, 9.50, 10.10, matCobertura, true);
+  for (var i = 0; i < 12; i++) box(shell, 1.11, 5.06, FH - 0.1, FH, 21.4 + i * 0.6, 21.5 + i * 0.6, matBranco, true);
+  box(shell, 1.11, 5.06, FH - 0.12, FH - 0.1, 21.3, 28.17, matVidro, false);      // cobertura das salas de vidro (proposta)
+  [[0.92, 21.3], [0.92, 24.75], [0.92, 28.1]].forEach(function(p){ box(shell, p[0], p[0] + 0.2, 0, FH, p[1] - 0.1, p[1] + 0.1, matBranco, true); });
+  box(shell, 5.06, 11.20, FH - 0.08, FH, 28.17, 29.63, matCobertura, true);       // toldo do quintal
+  box(shell, 5.0, 9.71, 2*FH - 0.35, 2*FH - 0.3, 28.17, 29.45, matBranco, true);  // toldo da sala de vidro
+  // telhado do andar de cima: uma água só, alto na divisa, caindo para o lado da piscina
   var sh = new THREE.Shape();
-  sh.moveTo(CASA.x0 - 0.5, 0); sh.lineTo(CASA.x1 + 0.5, 0); sh.lineTo(CASA.x1 + 0.5, 1.4); sh.closePath();   // uma água só: alto na divisa, cai para o lado da piscina
-  var telhado = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: CASA.z1 - CASA.z0 + 1, bevelEnabled:false}), matTelha);
-  telhado.position.set(0, 2*FH, CASA.z0 - 0.5); shell.add(telhado);
-  box(shell, CASA.x0 - 0.5, CASA.x1 + 0.5, 2*FH - 0.1, 2*FH, CASA.z0 - 0.5, CASA.z1 + 0.5, matBranco, true);
-  // vizinho: o andar de cima dele é colado no nosso (mesmo beiral e mesma telha, em outra cor) e fica por cima da nossa cozinha.
-  // No térreo dele não há construção: só a garagem coberta, entre o muro da rua e a parede do fundo da cozinha.
-  (function(){
-    var z0 = -0.08, top = 2*FH - 0.1, zm = -FUNDO - 0.28;
-    box(shell, CASA.x0 - 0.5, CASA.x1 + 0.5, top, 2*FH, -0.5, RECUO - 0.5, matVizClaro, true);
-    var tv = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: RECUO, bevelEnabled:false}), matVizTelha);
-    tv.position.set(0, 2*FH, -0.5); shell.add(tv);
-    // fachada para a rua do portão preto: uma janela só, com o toldo grande
-    box(shell, 6.5, 9.5, FH + 0.85, FH + 2.05, z0 - 0.05, z0, matBranco, false);
-    box(shell, 6.62, 9.38, FH + 0.95, FH + 1.95, z0 - 0.07, z0 - 0.04, matVizJanela, false);
-    box(shell, 6.35, 9.65, FH + 2.05, FH + 2.17, z0 - 0.7, z0, matBranco, true);
-    // garagem coberta do vizinho: toldo branco sobre pilares finos
-    box(shell, 5.3, 12.1, 2.42, 2.52, -FUNDO + 0.15, -0.12, matBranco, true);
-    [[5.4, -FUNDO + 0.25], [12.0, -FUNDO + 0.25], [5.4, -0.22], [12.0, -0.22]].forEach(function(q){ box(shell, q[0] - 0.04, q[0] + 0.04, 0, 2.42, q[1] - 0.04, q[1] + 0.04, matBranco, false); });
-    // divisas da garagem do vizinho: com a nossa área gourmet (preto por fora, claro por dentro) e com o lote ao lado
-    box(shell, 4.63, 4.77, 0, 4.3, -FUNDO, -0.07, matPreto, true);
-    box(shell, 4.6, 4.635, 0, 4.27, -FUNDO + 0.1, -0.07, matWall, false);
-    wall(shell, 'x', 12.5, -FUNDO, 0, 0, 2.6, matMuro, true, 0.14, true);
-    // entrada do vizinho no muro de azulejo: portão escuro entre os pilares
-    box(shell, 5.9, 9.1, 0, 2.3, zm - 0.14, zm + 0.08, matVizPortao, true);
-    box(shell, 5.9, 9.1, 1.72, 1.78, zm - 0.16, zm - 0.14, matEnrolar, false);
-    box(shell, 5.9, 9.1, 1.98, 2.04, zm - 0.16, zm - 0.14, matEnrolar, false);
-    box(shell, 7.0, 7.05, 0, 1.72, zm - 0.16, zm - 0.14, matEnrolar, false);
-  })();
-  // laje da cozinha, que fica fora da projeção do andar de cima
-  box(shell, CASA.x0 - 0.07, CASA.x1 + 0.07, FH, FH + 0.1, -0.07, RECUO - 0.07, matCobertura, true);
-  // ar-condicionado na fachada da rua lateral
-  [[8.5, 9.0], [11.65, 12.2], [2.05, 2.6]].forEach(function(a){ box(shell, CASA.x0 - 0.32, CASA.x0 - 0.07, FH + 1.9, FH + 2.35, a[0] + RECUO, a[1] + RECUO, matBranco, true); });
+  sh.moveTo(CASA.x0 - 0.4, 0); sh.lineTo(CASA.x1 + 0.4, 0); sh.lineTo(CASA.x1 + 0.4, 1.2); sh.closePath();
+  var telhado = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: CASA.z1 - CASA.z0 + 0.6, bevelEnabled:false}), matTelha);
+  telhado.position.set(0, 2*FH, CASA.z0 - 0.3); shell.add(telhado);
+  box(shell, CASA.x0 - 0.4, CASA.x1 + 0.4, 2*FH - 0.1, 2*FH, CASA.z0 - 0.3, CASA.z1 + 0.3, matBranco, true);
 })();
+
+/* vizinho em cima também nas vistas por andar (estimado) */
+box(gS, 5.06, 11.20, 0, H, 4.5, 9.50, matVizinho, true);
 
 /* piscina oval */
 (function(){
   var rim = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 40), new THREE.MeshLambertMaterial({color:0xF1EADB}));
-  rim.scale.set(1.07, 1, 2.22); rim.position.set(2.2, 0.05, 9.1); fT.add(rim);
+  rim.scale.set(1.73, 1, 2.98); rim.position.set(2.51, 0.05, 16.67); fT.add(rim);
   var agua = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.1, 40), new THREE.MeshLambertMaterial({color:0x3AA7E6}));
-  agua.scale.set(0.95, 1, 2.1); agua.position.set(2.2, 0.07, 9.1); fT.add(agua);
+  agua.scale.set(1.24, 1, 2.48); agua.position.set(2.51, 0.07, 16.67); fT.add(agua);
 })();
 
-/* escada em L, no canto da sala cowork: começa do lado da cozinha, 1º lance colado na parede da piscina,
-   patamar no canto, 2º lance junto à parede da sala de reunião, chegando em cima no vão da escada */
-var escS = new THREE.Group(); escS.position.z = RECUO; gS.add(escS);
+/* escada em L (planta oficial): 1º lance colado na parede da piscina, patamar no canto,
+   2º lance junto à parede da sala de reunião, chegando em cima na faixa da escada. Largura 0,90 m. */
+var escS = new THREE.Group(); gS.add(escS);
 (function(){
-  var n1 = 7, n2 = 8, rise = H / (n1 + n2 + 1), i;
+  var n1 = 6, n2 = 7, rise = H / (n1 + n2 + 2), i;
   function degraus(g, y0){
-    for (i = 0; i < n1; i++) box(g, 4.8, 5.7, y0, y0 + (i+1)*rise, 3.55 + i*(1.3/n1), 3.55 + (i+1)*(1.3/n1), matStep, true);
-    box(g, 4.8, 5.7, y0, y0 + (n1+1)*rise, 4.85, 5.75, matStep, true);
-    for (i = 0; i < n2; i++) box(g, 5.7 + i*(2.1/n2), 5.7 + (i+1)*(2.1/n2), y0, y0 + (n1+2+i)*rise, 4.85, 5.75, matStep, true);
+    for (i = 0; i < n1; i++) box(g, 5.13, 6.04, y0, y0 + (i+1)*rise, 15.57 + i*0.28, 15.57 + (i+1)*0.28, matStep, true);
+    box(g, 5.13, 6.04, y0, y0 + (n1+1)*rise, 17.26, 18.18, matStep, true);
+    for (i = 0; i < n2; i++) box(g, 6.04 + i*(2.09/n2), 6.04 + (i+1)*(2.09/n2), y0, y0 + (n1+2+i)*rise, 17.26, 18.18, matStep, true);
   }
   degraus(gT, 0);
-  degraus(escS, -H);   // cópia pendurada no andar de cima: nas vistas em corte dá a leitura de descida
+  degraus(escS, -H);
 })();
 
-/* louças (só para a leitura dos cômodos) */
+/* louças principais (só para a leitura dos cômodos) */
 function louca(g, x, z){ box(g, x-0.2, x+0.2, 0, 0.42, z-0.3, z+0.3, matLouca, true); }
-
-
-/* ---------- móveis e decoração (tamanho real; não esticam na vista de fora) ---------- */
-function L(c){ return new THREE.MeshLambertMaterial({color:c}); }
-var C = { madeira:L(0xC9A27A), nogueira:L(0x7A4E2D), metal:L(0x2B2F36), cadeira:L(0x30353C), couro:L(0x8A5A2B), sofa:L(0x4F6D7A),
-  almofada:L(0x7C9BA8), vaso:L(0xE9E3D7), folha:L(0x3E8E4E), folha2:L(0x2F7D45), tapete:L(0xC9D2D6), tapete2:L(0xDCCDB0),
-  tela:L(0x15171A), branco:L(0xF2F1EC), destaque:L(0x0B6E8F), lona:L(0xF3EBDD) };
-function mesa(g, x0, x1, z0, z1, mat){
-  box(g, x0, x1, 0.71, 0.75, z0, z1, mat || C.madeira, true);
-  [[x0+0.05, z0+0.05], [x1-0.1, z0+0.05], [x0+0.05, z1-0.1], [x1-0.1, z1-0.1]].forEach(function(p){ box(g, p[0], p[0]+0.05, 0, 0.71, p[1], p[1]+0.05, C.metal, false); });
-}
-function cadeira(g, x, z, fx, fz, mat){          // fx,fz = para onde a pessoa olha
-  var m = mat || C.cadeira, alto = mat === C.couro ? 1.22 : 1.0;
-  box(g, x-0.26, x+0.26, 0.03, 0.07, z-0.03, z+0.03, C.metal, false);
-  box(g, x-0.03, x+0.03, 0.03, 0.07, z-0.26, z+0.26, C.metal, false);
-  box(g, x-0.03, x+0.03, 0.07, 0.42, z-0.03, z+0.03, C.metal, false);
-  box(g, x-0.23, x+0.23, 0.42, 0.5, z-0.23, z+0.23, m, true);
-  if (fx) box(g, x-fx*0.22-0.03, x-fx*0.22+0.03, 0.55, alto, z-0.21, z+0.21, m, true);
-  else box(g, x-0.21, x+0.21, 0.55, alto, z-fz*0.22-0.03, z-fz*0.22+0.03, m, true);
-}
-function monitor(g, x, z, fx){                    // fx = 1 se a tela fica atravessada no eixo x
-  if (fx) { box(g, x-0.015, x+0.015, 0.86, 1.18, z-0.27, z+0.27, C.tela, false); box(g, x-0.05, x+0.05, 0.75, 0.86, z-0.04, z+0.04, C.metal, false); }
-  else { box(g, x-0.27, x+0.27, 0.86, 1.18, z-0.015, z+0.015, C.tela, false); box(g, x-0.04, x+0.04, 0.75, 0.86, z-0.05, z+0.05, C.metal, false); }
-}
-function sofa(g, x0, x1, z0, z1, bx, bz){         // bx,bz = lado do encosto
-  box(g, x0, x1, 0.08, 0.42, z0, z1, C.sofa, true);
-  if (bz) {
-    box(g, x0, x1, 0.42, 0.82, bz > 0 ? z1-0.2 : z0, bz > 0 ? z1 : z0+0.2, C.sofa, true);
-    box(g, x0, x0+0.16, 0.42, 0.62, z0, z1, C.sofa, false); box(g, x1-0.16, x1, 0.42, 0.62, z0, z1, C.sofa, false);
-    box(g, x0+0.2, x1-0.2, 0.42, 0.5, bz > 0 ? z0+0.04 : z0+0.24, bz > 0 ? z1-0.24 : z1-0.04, C.almofada, false);
-  } else {
-    box(g, bx > 0 ? x1-0.2 : x0, bx > 0 ? x1 : x0+0.2, 0.42, 0.82, z0, z1, C.sofa, true);
-    box(g, x0, x1, 0.42, 0.62, z0, z0+0.16, C.sofa, false); box(g, x0, x1, 0.42, 0.62, z1-0.16, z1, C.sofa, false);
-    box(g, bx > 0 ? x0+0.04 : x0+0.24, bx > 0 ? x1-0.24 : x1-0.04, 0.42, 0.5, z0+0.2, z1-0.2, C.almofada, false);
-  }
-}
-function planta(g, x, z, alt){
-  var h = alt || 1.3;
-  var v = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.34, 14), C.vaso); v.position.set(x, 0.17, z); g.add(v);
-  var t = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, h-0.5, 6), C.nogueira); t.position.set(x, 0.34+(h-0.5)/2, z); g.add(t);
-  [[0, h-0.18, 0, 0.3, C.folha], [0.12, h-0.42, 0.08, 0.24, C.folha2], [-0.1, h-0.52, -0.1, 0.22, C.folha]].forEach(function(f){
-    var e = new THREE.Mesh(new THREE.SphereGeometry(f[3], 10, 8), f[4]); e.scale.y = 1.25; e.position.set(x+f[0], f[1], z+f[2]); g.add(e);
-  });
-}
-function tapete(g, x0, x1, z0, z1, mat){ box(g, x0, x1, 0.004, 0.02, z0, z1, mat || C.tapete, false); }
-function armario(g, x0, x1, z0, z1, alt){ box(g, x0, x1, 0, alt || 1.9, z0, z1, C.branco, true); }
-function tv(g, axis, at, a, b){ if (axis === 'z') box(g, a, b, 1.15, 1.85, at-0.03, at+0.03, C.tela, false); else box(g, at-0.03, at+0.03, 1.15, 1.85, a, b, C.tela, false); }
-function redonda(g, x, z, r){
-  var t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.04, 28), C.madeira); t.position.set(x, 0.73, z); g.add(t);
-  var p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.22, 0.71, 12), C.metal); p.position.set(x, 0.355, z); g.add(p);
-}
-
-var matTijolo = L(0xA5553A), matInox = L(0xB9BEC4), matEspelho = L(0xBFD9E6), matMostarda = L(0xE2B23C);
-function puff(g, x, z, mat){ var m = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.29, 0.42, 20), mat); m.position.set(x, 0.21, z); g.add(m); }
-function sanitario(g, x, z, fx, fz){             // fx,fz = para onde a pessoa sentada olha
-  box(g, x-0.19, x+0.19, 0, 0.4, z-0.19, z+0.19, C.branco, true);
-  if (fx) box(g, x-fx*0.3-0.09, x-fx*0.3+0.09, 0, 0.78, z-0.2, z+0.2, C.branco, true);
-  else box(g, x-0.2, x+0.2, 0, 0.78, z-fz*0.3-0.09, z-fz*0.3+0.09, C.branco, true);
-}
-function bancada(g, x0, x1, z0, z1, tampo){ box(g, x0, x1, 0, 0.86, z0, z1, C.branco, true); box(g, x0-0.02, x1+0.02, 0.86, 0.9, z0-0.02, z1+0.02, tampo || matGranito, false); }
-function cuba(g, x, z){ box(g, x-0.2, x+0.2, 0.9, 0.93, z-0.16, z+0.16, matInox, false); }
-function banqueta(g, x, z){
-  var a = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 16), C.madeira); a.position.set(x, 0.66, z); g.add(a);
-  var b = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.14, 0.64, 10), C.metal); b.position.set(x, 0.32, z); g.add(b);
-}
-function quadro(g, axis, at, a, b, mat){ if (axis === 'z') box(g, a, b, 1.25, 1.85, at-0.015, at+0.015, mat, true); else box(g, at-0.015, at+0.015, 1.25, 1.85, a, b, mat, true); }
-
-/* térreo */
-(function(){
-  var g = fT;
-  // recepção: sofá, puffs, TV grande e plantas (sem balcão)
-  tapete(g, 1.5, 4.4, 15.3, 17.7, C.tapete2);
-  sofa(g, 1.5, 3.1, 15.32, 16.1, 0, -1);
-  box(g, 2.0, 4.2, 0, 0.45, 18.02, 18.4, C.nogueira, true);
-  box(g, 2.2, 4.0, 0.95, 2.0, 18.36, 18.4, C.tela, false);
-  puff(g, 3.7, 16.95, C.destaque); puff(g, 4.15, 17.55, matMostarda); puff(g, 1.8, 17.35, C.sofa); puff(g, 2.5, 17.1, matMostarda);
-  planta(g, 1.62, 18.12, 1.5); planta(g, 4.4, 15.5, 1.1);
-  // sala de 2 pessoas
-  mesa(g, 4.0, 4.6, 12.2, 14.4);
-  [12.8, 13.8].forEach(function(z){ cadeira(g, 3.65, z, 1, 0); monitor(g, 4.42, z, 1); });
-  planta(g, 3.15, 12.15, 1.2);
-  // corredor de vidro
-  box(g, 5.2, 6.5, 0, 0.45, 18.0, 18.38, C.nogueira, true);
-  box(g, 5.3, 6.4, 1.3, 1.9, 18.38, 18.41, C.destaque, false);
-  planta(g, 6.6, 15.5, 1.3);
-  // sala de reunião grande (antiga garagem externa)
-  mesa(g, 7.7, 11.8, 16.6, 17.7, C.nogueira);
-  [8.2, 9.2, 10.2, 11.2].forEach(function(x){ cadeira(g, x, 16.3, 0, 1); cadeira(g, x, 18.0, 0, -1); });
-  cadeira(g, 7.4, 17.15, 1, 0); cadeira(g, 12.1, 17.15, -1, 0);
-  tv(g, 'z', 18.4, 9.1, 10.7); planta(g, 7.25, 15.6, 1.4);
-  // sala da frente: 1 mesa individual + 2 mesas perto do banheiro
-  tapete(g, 5.0, 7.2, 11.3, 13.1);
-  mesa(g, 5.3, 6.9, 11.9, 12.5); cadeira(g, 6.1, 11.52, 0, 1); monitor(g, 6.1, 12.35, 0);
-  mesa(g, 11.85, 12.42, 13.5, 14.9); cadeira(g, 11.5, 14.2, 1, 0); monitor(g, 12.25, 14.2, 1);
-  mesa(g, 11.85, 12.42, 11.2, 12.6); cadeira(g, 11.5, 11.9, 1, 0); monitor(g, 12.25, 11.9, 1);
-  armario(g, 9.5, 11.2, 10.88, 11.25, 1.9); planta(g, 7.6, 14.85, 1.4);
-  // sala de reunião (quarto 1)
-  mesa(g, 5.55, 6.65, 7.6, 10.0, C.nogueira);
-  [7.95, 8.8, 9.65].forEach(function(z){ cadeira(g, 5.2, z, 1, 0); cadeira(g, 7.0, z, -1, 0); });
-  cadeira(g, 6.1, 10.35, 0, -1); tv(g, 'z', 5.9, 5.3, 6.9); planta(g, 7.2, 10.5, 1.2);
-  // sala cowork: duas bancadas com baias
-  mesa(g, 6.3, 9.4, 3.2, 3.8);
-  [6.7, 7.5, 8.3, 9.05].forEach(function(x){ cadeira(g, x, 4.17, 0, -1); monitor(g, x, 3.38, 0); });
-  [7.1, 7.9, 8.68].forEach(function(x){ box(g, x-0.015, x+0.015, 0.75, 1.15, 3.2, 3.8, C.destaque, false); });
-  mesa(g, 11.85, 12.42, 3.25, 5.7);
-  [3.6, 4.2, 4.8, 5.4].forEach(function(z){ cadeira(g, 11.5, z, 1, 0); monitor(g, 12.25, z, 1); });
-  [3.9, 4.5, 5.1].forEach(function(z){ box(g, 11.85, 12.42, 0.75, 1.15, z-0.015, z+0.015, C.destaque, false); });
-  planta(g, 10.6, 5.45, 1.4);
-  // cozinha: bancada sob as janelas, geladeira, cooktop com coifa, ilha com banquetas e armário alto
-  bancada(g, 5.6, 11.9, 0.1, 0.7);
-  box(g, 4.82, 5.5, 0, 1.85, 0.1, 0.8, matInox, true);
-  cuba(g, 7.15, 0.4);
-  box(g, 9.0, 9.7, 0.9, 0.92, 0.14, 0.66, C.tela, false);
-  box(g, 9.0, 9.7, 1.75, 2.0, 0.1, 0.55, matInox, true);
-  box(g, 7.8, 8.85, 1.5, 2.2, 0.1, 0.42, C.branco, true);
-  box(g, 5.75, 6.25, 0.9, 1.2, 0.2, 0.55, C.tela, false);
-  armario(g, 12.0, 12.43, 0.9, 2.6, 2.1);
-  bancada(g, 7.0, 9.4, 1.55, 2.25, C.madeira);
-  [7.5, 8.2, 8.9].forEach(function(x){ banqueta(g, x, 2.55); });
-  planta(g, 5.05, 2.7, 1.3);
-  // banheiro do térreo: bancada com duas cubas e espelho, sanitário e box de vidro
-  bancada(g, 11.9, 12.4, 6.1, 7.9, C.madeira); cuba(g, 12.15, 6.55); cuba(g, 12.15, 7.45);
-  box(g, 12.4, 12.42, 1.05, 1.95, 6.2, 7.8, matEspelho, false);
-  sanitario(g, 12.0, 8.7, -1, 0);
-  wall(g, 'x', 10.7, 9.7, 10.72, 0, 2.0, matGlass, false, 0.03);
-  wall(g, 'z', 9.7, 9.38, 10.1, 0, 2.0, matGlass, false, 0.03);
-  tapete(g, 9.4, 10.68, 9.72, 10.7);
-  planta(g, 9.68, 8.6, 1.0);
-  var gTodo = g; g = new THREE.Group(); g.position.z = -FUNDO; fT.add(g);   // os móveis da área gourmet acompanham a esquina
-  // área gourmet (antiga garagem interna): churrasqueira, bancada com pia, geladeira, mesa comunitária e aparador
-  box(g, 0.1, 0.78, 0, 2.3, 0.5, 1.5, matTijolo, true);
-  box(g, 0.74, 0.8, 0.95, 1.45, 0.65, 1.35, C.tela, false);
-  bancada(g, 0.1, 0.72, 1.55, 5.3); cuba(g, 0.41, 2.4);
-  box(g, 0.14, 0.68, 0.9, 0.92, 3.3, 3.9, C.tela, false);
-  box(g, 0.1, 0.82, 0, 1.85, 5.38, 6.08, matInox, true);
-  mesa(g, 2.3, 3.2, 1.2, 5.0, C.nogueira);
-  [1.5, 2.12, 2.74, 3.36, 3.98, 4.6].forEach(function(z){ cadeira(g, 2.02, z, 1, 0); cadeira(g, 3.48, z, -1, 0); });
-  cadeira(g, 2.75, 0.9, 0, 1); cadeira(g, 2.75, 5.3, 0, -1);
-  bancada(g, 3.78, 4.6, 5.7, 6.1, C.madeira);
-  box(g, 3.85, 4.3, 0.9, 1.18, 5.75, 6.05, C.tela, false);
-  box(g, 4.38, 4.56, 0.9, 1.22, 5.78, 6.02, C.metal, false);
-  tv(g, 'x', 4.6, 2.3, 3.7);
-  planta(g, 4.35, 0.45, 1.5); planta(g, 4.35, 5.25, 1.2);
-  g = gTodo;
-  // beira da piscina
-  [[7.4, 9.2], [9.6, 11.4]].forEach(function(z){ box(g, 3.65, 4.3, 0.22, 0.32, z[0], z[1], C.lona, true); box(g, 3.65, 4.3, 0.32, 0.62, z[0], z[0]+0.08, C.lona, false); });
-  planta(g, 0.45, 7.0, 1.6); planta(g, 0.45, 9.1, 1.6); planta(g, 0.45, 11.2, 1.6);
-})();
-
-/* andar superior */
-(function(){
-  var g = fS;
-  // sala de vidro (6 pessoas): mesa em U + mesa pequena
-  mesa(g, 4.86, 5.44, 12.6, 15.1); mesa(g, 5.44, 7.33, 14.45, 15.1); mesa(g, 5.44, 9.36, 12.6, 13.25); mesa(g, 10.98, 11.62, 13.55, 14.7);
-  [6.2, 7.4, 8.6].forEach(function(x){ cadeira(g, x, 13.62, 0, -1); monitor(g, x, 12.82, 0); });
-  [6.1, 6.95].forEach(function(x){ cadeira(g, x, 14.1, 0, 1); monitor(g, x, 14.88, 0); });
-  cadeira(g, 10.62, 14.1, 1, 0); monitor(g, 11.45, 14.1, 1);
-  planta(g, 12.2, 12.7, 1.4); planta(g, 12.2, 14.9, 1.4);
-  // sala de 3 pessoas
-  mesa(g, 6.5, 8.92, 11.6, 12.25);
-  [7.1, 8.3].forEach(function(x){ cadeira(g, x, 11.22, 0, 1); monitor(g, x, 12.05, 0); });
-  mesa(g, 5.8, 6.87, 9.25, 10.7); cadeira(g, 7.25, 10.0, -1, 0); monitor(g, 6.0, 10.0, 1);
-  armario(g, 8.78, 9.12, 10.3, 11.3, 1.1); planta(g, 4.98, 12.05, 1.4);
-  // sala individual (1 pessoa): mesa, aparador, sofá e tapete
-  tapete(g, 5.8, 8.3, 7.4, 9.0, C.tapete2);
-  box(g, 4.82, 5.3, 0, 0.8, 6.6, 8.4, C.nogueira, true);
-  mesa(g, 6.45, 7.28, 5.95, 7.3, C.nogueira); cadeira(g, 7.72, 6.6, -1, 0, C.couro); monitor(g, 6.6, 6.6, 1);
-  sofa(g, 6.0, 8.0, 8.3, 9.03, 0, 1); planta(g, 8.85, 8.85, 1.5); planta(g, 5.0, 8.8, 1.2);
-  // sala da construtora (2 pessoas)
-  mesa(g, 6.11, 7.81, 0.12, 2.75);
-  [0.9, 2.0].forEach(function(z){ cadeira(g, 8.2, z, -1, 0); monitor(g, 7.6, z, 1); });
-  planta(g, 8.9, 0.35, 1.3);
-  // banheiro compartilhado: bancada com cuba e espelho, sanitário e box de vidro
-  bancada(g, 9.3, 9.78, 0.3, 1.6, C.madeira); cuba(g, 9.54, 0.95);
-  box(g, 9.28, 9.3, 1.05, 1.95, 0.4, 1.5, matEspelho, false);
-  sanitario(g, 10.95, 0.45, 0, 1);
-  wall(g, 'x', 11.55, 0.08, 1.15, 0, 2.0, matGlass, false, 0.03);
-  tapete(g, 11.58, 12.42, 0.1, 1.13);
-  // banheiro da suíte (posição a confirmar)
-  sanitario(g, 5.1, 4.4, 0, -1);
-  box(g, 5.5, 5.82, 0, 0.86, 4.35, 4.72, C.branco, true); box(g, 5.5, 5.82, 0.86, 0.9, 4.35, 4.72, matInox, false);
-  planta(g, 8.9, 4.4, 1.3);
-  // corredor: passadeira, plantas e quadros (sem sofá)
-  tapete(g, 10.2, 11.4, 3.0, 11.6);
-  planta(g, 12.2, 11.95, 1.4); planta(g, 12.2, 2.55, 1.2); planta(g, 12.2, 6.6, 1.3);
-  quadro(g, 'x', 12.41, 3.3, 4.3, C.destaque); quadro(g, 'x', 12.41, 7.0, 8.4, matMostarda); quadro(g, 'x', 12.41, 10.6, 11.5, C.sofa);
-})();
+louca(fT, 10.95, 20.6); louca(fT, 7.91, 13.9);
+louca(fS, 5.5, 11.6); louca(fS, 9.35, 14.1);
 
 /* linhas-guia do modo "os dois" */
 [[CASA.x0,CASA.z0],[CASA.x1,CASA.z0],[CASA.x0,CASA.z1],[CASA.x1,CASA.z1]].forEach(function(p){
@@ -778,20 +575,21 @@ Object.keys(rooms).forEach(function(id){
   var R = rooms[id], r = R.def;
   R.label = addLabel(r.curto, (r.x0+r.x1)/2, 0.2, (r.z0+r.z1)/2, R.group);
 });
-addLabel('Escada', 5.3, 1.3, 4.5, gT);
-addLabel('ENTRADA', -1.5, 0, 16.9, lot, 'mark');
-addLabel('RUA', -1.5, 0, 6.0, lot, 'mark');
-addLabel('RUA', 8.6, 0, -FUNDO - 1.6, lot, 'mark');
-addLabel('Sala de vidro', 4.3, 4.5, 13.8 + RECUO, shell);
-addLabel('Portão preto', 2.7, 1.4, -FUNDO - 0.4, shell);
-addLabel('Vizinho', 9.6, 7.3, 1.4, shell);
-addLabel('Vizinho', 8.6, H + 0.2, 1.6, gS);
-addLabel('Garagem do vizinho', 11.2, 0.2, -1.55, muros);
-addLabel('Portões brancos', -0.3, 1.2, 14.6, shell);
-addLabel('5 m', 5.7, 0, 19.8, lot, 'mark');
+addLabel('Escada', 5.6, 1.3, 16.4, gT);
+addLabel('ENTRADA', -1.5, 0, 26.3, lot, 'mark');
+addLabel('RUA VICENTE IELPO', -1.5, 0, 9.0, lot, 'mark');
+addLabel('RUA OSÓRIO QUEIROGA', 5.6, 0, -1.6, lot, 'mark');
+addLabel('Portão preto', 1.85, 1.4, -0.3, shell);
+addLabel('Vizinho (estimado)', 8.1, 2*FH + 0.4, 7.0, shell);
+addLabel('Vizinho (estimado)', 8.1, H + 0.2, 7.0, gS);
+addLabel('Garagem do vizinho', 8.1, 2.4, -0.3, shell);
+addLabel('Portão branco', -0.3, 1.2, 26.3, shell);
+addLabel('Salas de vidro (proposta)', 3.1, FH + 0.3, 24.8, shell);
+addLabel('5 m', 2.5, 0, LOTE.z1 + 1.6, lot, 'mark');
+
 
 /* ---------- painel ---------- */
-function totais(def){ return def.rooms.reduce(function(s, r){ return (r.part || r.tipo === 'ext' || r.tipo === 'cov') ? s : s + areaDe(r); }, 0); }
+function totais(def){ return def.rooms.reduce(function(s, r){ return (r.part || r.tipo === 'ext' || r.tipo === 'cov' || r.tipo === 'viz') ? s : s + areaDe(r); }, 0); }
 var aT = totais(TERREO), aS = totais(SUPERIOR);
 document.getElementById('areaTotal').textContent = '≈ ' + Math.round(aT + aS) + ' m²';
 
@@ -805,14 +603,14 @@ function fillInfo(id){
   if (R) {
     var r = R.def;
     h.textContent = r.nome;
-    d.textContent = R.andar + ' · ≈ ' + fmt(r.x1-r.x0) + ' × ' + fmt(r.z1-r.z0) + ' m · ' + fmt(areaDe(r), 0) + ' m²' + (r.pessoas ? ' · ' + r.pessoas + (r.pessoas > 1 ? ' pessoas' : ' pessoa') : '');
+    d.textContent = R.andar + ' · ' + (r.med || ('≈ ' + fmt(r.x1-r.x0) + ' × ' + fmt(r.z1-r.z0) + ' m')) + (r.area ? ' · ' + fmt(r.area, r.area % 1 ? 2 : 0) + ' m²' : '') + (r.pessoas ? ' · ' + r.pessoas + (r.pessoas > 1 ? ' pessoas' : ' pessoa') : '');
     p.textContent = r.nota;
-    s.textContent = 'Posição conforme o seu desenho. Medidas estimadas.';
+    s.textContent = r.prop ? 'Proposta nova: não existe na planta oficial. Medida no espaço da pérgola e do quintal.' : 'Medidas da planta oficial (as built, nov/2026).';
   } else {
     h.textContent = 'Casa em dois andares';
     d.textContent = 'Térreo ≈ ' + Math.round(aT) + ' m² · Superior ≈ ' + Math.round(aS) + ' m²';
-    p.textContent = 'Toque num cômodo, na maquete ou na lista, para ver o tamanho estimado e quantas pessoas cabem. Na vista Por fora, role sobre um cômodo ou toque nele para entrar; as setas levam de um cômodo ao outro.';
-    s.textContent = 'Fora da conta: garagem interna, área da piscina, entrada e o cômodo a definir.';
+    p.textContent = 'Toque num cômodo, na maquete ou na lista, para ver a medida da planta oficial. Na vista Por fora, role sobre um cômodo ou toque nele para entrar; as setas levam de um cômodo ao outro.';
+    s.textContent = 'Fora da conta: área gourmet, piscina, entrada, fundos e a garagem do vizinho.';
   }
   infoEl.appendChild(h); infoEl.appendChild(d); infoEl.appendChild(p); infoEl.appendChild(s);
   if (R && inside !== id) {
@@ -867,11 +665,11 @@ function select(id, fly){
   if (id && fly) flyTo(centerOf(id), null);
 }
 function fitScale(){ var a = camera.aspect || 1; return Math.max(1, 1.2 / a); }
-function homeTarget(){ return new THREE.Vector3(6.25, mode === 'both' ? 2.2 : (mode === 'fora' ? 2.4 : 0), (LOTE.z0 + LOTE.z1) / 2); }
+function homeTarget(){ return new THREE.Vector3(5.64, mode === 'both' ? 2.2 : (mode === 'fora' ? 2.4 : 0), (LOTE.z0 + LOTE.z1) / 2); }
 function homePos(){
   var s = fitScale(), t = homeTarget();
-  if (topView) return new THREE.Vector3(t.x + 0.01, t.y + 37 * s, t.z);
-  return new THREE.Vector3(t.x - 13 * s, t.y + 16 * s, t.z + 20 * s);
+  if (topView) return new THREE.Vector3(t.x + 0.01, t.y + 48 * s, t.z);
+  return new THREE.Vector3(t.x - 18 * s, t.y + 21 * s, t.z + 26 * s);
 }
 function flyTo(target, pos, done){
   var toP = pos || camera.position.clone().add(target.clone().sub(controls.target));
@@ -929,7 +727,7 @@ canvas.addEventListener('pointerup', function(e){
 
 /* ---------- entrar nos cômodos (vista por dentro, com a casa fechada) ---------- */
 var inside = null, tourEl = document.getElementById('tour'), tNome = document.getElementById('tNome');
-var ORDEM = ['ent','rec','s2p','corr','sala2','prox','q1','sala','b1','coz','patio','gi','hall','qv','s3','s1','constr','bc','esc','bsu'].filter(function(id){ return rooms[id]; });
+var ORDEM = ['ent','rec','s2p','corr','reun','sala2','q1','b1','sala','coz','cas','bcas','serv','gi','patio','vizg','hall','qv','s3','s1','esc','constr','bc4','bc','vao','fundos','res'].filter(function(id){ return rooms[id]; });
 function enterRoom(id){
   if (mode !== 'fora') setMode('fora', true);
   var R = rooms[id], r = R.def, fy = R.andar === 'Térreo' ? 0 : FH;
