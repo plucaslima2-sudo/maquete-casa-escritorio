@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Escritório com design</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Maquete navegável com o design (modelo exportado do Blender). Tema escuro fixo: a cena é quente e o painel some na frente. */
+:root{
+  --bg:#141210; --panel:rgba(24,21,18,.86); --ink:#F3EEE8; --muted:#B9AEA2; --line:rgba(255,255,255,.14);
+  --accent:#C9A27A; --accent-ink:#1B140D; --chip:rgba(255,255,255,.07);
+  --f-display:'Barlow Condensed','Arial Narrow',sans-serif; --f-body:'Barlow',system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{ --bg:#EDE8E2; --panel:rgba(250,247,243,.92); --ink:#1E1A16; --muted:#6A5F54; --line:rgba(0,0,0,.12); --accent:#8A5A2B; --accent-ink:#fff; --chip:rgba(0,0,0,.05); color-scheme:light }
+@media (prefers-color-scheme: light){ :root:not([data-theme="dark"]){ --bg:#EDE8E2; --panel:rgba(250,247,243,.92); --ink:#1E1A16; --muted:#6A5F54; --line:rgba(0,0,0,.12); --accent:#8A5A2B; --accent-ink:#fff; --chip:rgba(0,0,0,.05); color-scheme:light } }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--f-body);overflow:hidden}
+#cena{position:fixed;inset:0;touch-action:none}
+canvas{display:block}
+.painel{position:fixed;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));width:min(340px,calc(100vw - 24px));
+  background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px;max-height:calc(100dvh - 24px);overflow:auto}
+h1{margin:0;font-family:var(--f-display);font-weight:700;font-size:24px;line-height:1.05;letter-spacing:.2px}
+.sub{margin:2px 0 10px;color:var(--muted);font-size:13px}
+.grupo{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.rot{width:100%;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+button{font:inherit;font-size:14px;font-weight:500;color:var(--ink);background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:8px 13px;min-height:40px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.salas button{border-radius:10px;text-align:left;width:100%;min-height:44px;display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.salas button small{font-size:12px;color:var(--muted);font-weight:400}
+.salas button[aria-pressed="true"] small{color:inherit;opacity:.8}
+.salas{display:grid;gap:6px;margin-top:6px}
+.dica{font-size:12px;color:var(--muted);margin-top:10px}
+.min{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top))}
+.nome{position:fixed;transform:translate(-50%,-100%);pointer-events:none;color:#fff;font-size:13px;font-weight:600;background:rgba(20,17,14,.68);
+  border:1px solid rgba(255,255,255,.2);padding:3px 9px;border-radius:99px;white-space:nowrap}
+#carregando{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#carregando div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:14px}
+.oculto{display:none!important}
+@media (max-width:640px){ .painel{top:auto;bottom:max(10px,env(safe-area-inset-bottom));max-height:46dvh} h1{font-size:20px} }
+</style>
+</head>
+<body>
+<div id="cena"></div>
+<div id="nomes"></div>
+<div class="painel" id="painel">
+  <h1>Escritório · maquete com design</h1>
+  <p class="sub">Rua Osório Queiroga de Assis, 129 · medidas da planta oficial</p>
+  <div class="grupo" role="group" aria-label="Andar">
+    <span class="rot">Andar</span>
+    <button id="bT" aria-pressed="true">Térreo</button>
+    <button id="bS" aria-pressed="false">Superior</button>
+  </div>
+  <div class="grupo" role="group" aria-label="Opção" id="gOpc">
+    <span class="rot">Opção (Salas 02 e 08)</span>
+    <button id="bA" aria-pressed="true">Opção A</button>
+    <button id="bB" aria-pressed="false">Opção B</button>
+  </div>
+  <div class="grupo" role="group" aria-label="Vista">
+    <span class="rot">Vista</span>
+    <button id="bCima" aria-pressed="true">De cima (sem forro)</button>
+    <button id="bNomes" aria-pressed="true">Nomes</button>
+  </div>
+  <span class="rot" style="display:block;margin-top:12px">Entrar na sala</span>
+  <div class="salas" id="salas"></div>
+  <p class="dica">Arraste para girar · pinça ou roda para aproximar · dois dedos para mover.</p>
+</div>
+<button class="min" id="bMin" aria-expanded="true">Esconder painel</button>
+<div id="carregando"><div id="msg">Carregando a maquete…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+<script>
+(function(){
+  var el = document.getElementById('cena');
+  var renderer = new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  el.appendChild(renderer.domElement);
+  var scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1714);
+  var camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.screenSpacePanning = true;
+
+  // luz: quente e clara o bastante para enxergar o design de qualquer ângulo
+  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x6b5a48, 1.05));
+  var sol = new THREE.DirectionalLight(0xfff4e6, 0.55); sol.position.set(-6, 14, 8); scene.add(sol);
+  scene.add(new THREE.AmbientLight(0xffe6c8, 0.18));
+
+  // texturas desenhadas aqui (o que o Blender faz com nós procedurais não vai no arquivo 3D)
+  function tela(w, h, desenha){ var c = document.createElement('canvas'); c.width = w; c.height = h; desenha(c.getContext('2d'), w, h);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
+  var texPiso = tela(512, 512, function(g, w, h){ g.fillStyle = '#7d705f'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 2600; i++){ g.fillStyle = 'rgba(' + (Math.random() < .5 ? '255,255,255' : '0,0,0') + ',' + (Math.random() * .035) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+    g.strokeStyle = '#5c5246'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); });
+  var texCimento = tela(512, 512, function(g, w, h){ g.fillStyle = '#7a7065'; g.fillRect(0, 0, w, h);
+    for (var i = 0; i < 1400; i++){ var r = 8 + Math.random() * 40; var gr = g.createRadialGradient(0, 0, 0, 0, 0, r); var a = Math.random() * .07;
+      gr.addColorStop(0, 'rgba(' + (Math.random() < .5 ? '255,250,240' : '40,35,30') + ',' + a + ')'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.save(); g.translate(Math.random() * w, Math.random() * h); g.fillStyle = gr; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } });
+  var texArte = tela(256, 320, function(g, w, h){ var gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#c9c3b6'); gr.addColorStop(.55, '#6f8592'); gr.addColorStop(1, '#2e4450');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.25)'; for (var i = 0; i < 6; i++){ g.fillRect(0, h * .55 + i * 14, w, 2); } });
+
+  function ajustar(root){
+    root.traverse(function(o){
+      if (!o.isMesh) return;
+      var m = o.material, n = (m && m.name) || '';
+      o.geometry.computeBoundingBox();
+      if (n.indexOf('porcelanato') === 0){
+        var b = o.geometry.boundingBox, sx = b.max.x - b.min.x, sz = b.max.z - b.min.z;
+        var t = texPiso.clone(); t.needsUpdate = true; t.repeat.set(sx / 1.2, sz / 1.2);
+        o.material = new THREE.MeshStandardMaterial({map:t, roughness:.35, metalness:0});
+      } else if (n.indexOf('cimento') === 0){
+        o.material = new THREE.MeshStandardMaterial({map:texCimento, roughness:.9});
+      } else if (n.indexOf('arte') === 0){
+        o.material = new THREE.MeshStandardMaterial({map:texArte, roughness:.8});
+      } else if (n.indexOf('vidro') === 0){
+        o.material = new THREE.MeshPhysicalMaterial({color:0xcfe3e8, transparent:true, opacity:.16, roughness:.05, metalness:0, depthWrite:false});
+        o.renderOrder = 2;
+      } else if (/^(spot|led|led_fraco|led_pendente)/.test(n) || /^(spot|led)/.test(o.name)){
+        o.material = new THREE.MeshBasicMaterial({color:0xffe2b8});
+      } else if (n.indexOf('tela') === 0){
+        o.material = new THREE.MeshBasicMaterial({color:0x2a3a52});
+      } else if (m && m.isMeshStandardMaterial && m.map){
+        m.side = THREE.DoubleSide;   // folhas das plantas
+        if (m.alphaTest === 0 && m.transparent) { m.alphaTest = .4; m.transparent = false; }
+      }
+    });
+  }
+
+  var loader = new THREE.GLTFLoader(), draco = new THREE.DRACOLoader();
+  draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/draco/');
+  loader.setDRACOLoader(draco);
+  var CACHE = {}, META = {}, atual = null, ANDAR = 'T', OPC = 'A', CIMA = true, NOMES = true, SALA = null;
+  var msg = document.getElementById('msg'), carregando = document.getElementById('carregando');
+  function arquivo(){ return ANDAR === 'S' ? 'superior' : ('terreo-' + OPC); }
+  function carregar(nome, pronto){
+    if (CACHE[nome]) { pronto(); return; }
+    carregando.classList.remove('oculto'); msg.textContent = 'Carregando ' + (ANDAR === 'S' ? 'o andar de cima' : 'o térreo') + '…';
+    fetch(nome + '.json').then(function(r){ return r.json(); }).then(function(j){
+      META[nome] = j;
+      loader.load(nome + '.glb', function(g){ ajustar(g.scene); CACHE[nome] = g.scene; carregando.classList.add('oculto'); pronto(); },
+        function(p){ if (p.total) msg.textContent = 'Carregando… ' + Math.round(100 * p.loaded / p.total) + '%'; },
+        function(){ msg.textContent = 'Não consegui carregar o modelo 3D.'; });
+    });
+  }
+  function forro(visivel){
+    if (!atual) return;
+    atual.traverse(function(o){ if (/^(teto|spot|cabo)/.test(o.name)) o.visible = visivel; });
+  }
+  function mostrar(){
+    var nome = arquivo();
+    carregar(nome, function(){
+      if (atual) scene.remove(atual);
+      atual = CACHE[nome]; scene.add(atual);
+      montarSalas(); forro(!CIMA); montarNomes();
+      if (CIMA) vistaCima(); else if (SALA) entrar(SALA, true);
+    });
+  }
+  function vistaCima(){
+    var j = META[arquivo()], xs = [], zs = [];
+    j.salas.forEach(function(r){ if (r.tipo !== 'viz') { xs.push(r.x0, r.x1); zs.push(r.z0, r.z1); } });
+    var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cz = (Math.min.apply(0, zs) + Math.max.apply(0, zs)) / 2;
+    var alvo = ANDAR === 'S' ? new THREE.Vector3(7.2, 0.8, 20.5) : new THREE.Vector3(cx, 0.8, cz + 2.5);
+    var k = ANDAR === 'S' ? 0.72 : 1; voar(new THREE.Vector3(alvo.x - 9 * k, 17 * k, alvo.z + 10 * k), alvo, 50);
+    controls.minDistance = 2; controls.maxDistance = 60; controls.maxPolarAngle = Math.PI * 0.49;
+  }
+  function entrar(c, sem){
+    SALA = c; CIMA = false; forro(true); marcar();
+    var p = new THREE.Vector3(c.cam[0], c.cam[2], c.cam[1]), a = new THREE.Vector3(c.alvo[0], c.alvo[2], c.alvo[1]);
+    var r = META[arquivo()].salas.filter(function(r){ return r.id === c.room; })[0];
+    if (r){ p.x = Math.min(Math.max(p.x, r.x0 + 0.28), r.x1 - 0.28); p.z = Math.min(Math.max(p.z, r.z0 + 0.28), r.z1 - 0.28); }   // câmera sempre dentro da sala
+    voar(p, a, 72, sem);
+    controls.minDistance = 0.3; controls.maxDistance = 8; controls.maxPolarAngle = Math.PI * 0.95;
+  }
+  var voo = null;
+  function voar(pos, alvo, fov, ja){
+    if (ja) { voo = null; camera.position.copy(pos); controls.target.copy(alvo); camera.fov = fov; camera.updateProjectionMatrix(); return; }
+    voo = {p0:camera.position.clone(), a0:controls.target.clone(), f0:camera.fov, p1:pos, a1:alvo, f1:fov, t:0};
+  }
+  function montarSalas(){
+    var box = document.getElementById('salas'); box.textContent = '';
+    META[arquivo()].cams.forEach(function(c){
+      if (ANDAR === 'T' && OPC === 'B' && c.id === 'sala08-kepler-vidro-A') return;
+      var b = document.createElement('button'); b.setAttribute('aria-pressed', SALA && SALA.id === c.id && !CIMA ? 'true' : 'false');
+      var t = document.createElement('span'); t.textContent = c.titulo.replace(' (opção A, cowork)', ' (cowork)').replace(' (opção A, sala de vidro)', ' (sala de vidro)').replace(' (opção B, sala de vidro)', ' (sala de vidro)');
+      var s = document.createElement('small'); s.textContent = c.pessoas;
+      b.appendChild(t); b.appendChild(s);
+      b.addEventListener('click', function(){ entrar(c); });
+      box.appendChild(b);
+    });
+  }
+  var rotulos = [];
+  function montarNomes(){
+    var box = document.getElementById('nomes'); box.textContent = ''; rotulos = [];
+    META[arquivo()].nomes.forEach(function(n){
+      var d = document.createElement('div'); d.className = 'nome'; d.textContent = n.nome; box.appendChild(d);
+      rotulos.push({el:d, p:new THREE.Vector3(n.x, 1.35, n.z)});
+    });
+  }
+  function marcar(){
+    document.getElementById('bT').setAttribute('aria-pressed', ANDAR === 'T'); document.getElementById('bS').setAttribute('aria-pressed', ANDAR === 'S');
+    document.getElementById('bA').setAttribute('aria-pressed', OPC === 'A'); document.getElementById('bB').setAttribute('aria-pressed', OPC === 'B');
+    document.getElementById('gOpc').classList.toggle('oculto', ANDAR === 'S');
+    document.getElementById('bCima').setAttribute('aria-pressed', CIMA); document.getElementById('bNomes').setAttribute('aria-pressed', NOMES);
+    document.querySelectorAll('#salas button').forEach(function(b, i){ var c = META[arquivo()] && META[arquivo()].cams.filter(function(c){ return !(ANDAR === 'T' && OPC === 'B' && c.id === 'sala08-kepler-vidro-A'); })[i];
+      b.setAttribute('aria-pressed', !CIMA && SALA && c && c.id === SALA.id ? 'true' : 'false'); });
+  }
+  document.getElementById('bT').onclick = function(){ ANDAR = 'T'; SALA = null; CIMA = true; marcar(); mostrar(); };
+  document.getElementById('bS').onclick = function(){ ANDAR = 'S'; SALA = null; CIMA = true; marcar(); mostrar(); };
+  document.getElementById('bA').onclick = function(){ OPC = 'A'; marcar(); mostrar(); };
+  document.getElementById('bB').onclick = function(){ OPC = 'B'; marcar(); mostrar(); };
+  document.getElementById('bCima').onclick = function(){ CIMA = true; SALA = null; forro(false); marcar(); vistaCima(); };
+  document.getElementById('bNomes').onclick = function(){ NOMES = !NOMES; marcar(); };
+  document.getElementById('bMin').onclick = function(){ var p = document.getElementById('painel'), esc = !p.classList.contains('oculto');
+    p.classList.toggle('oculto', esc); this.textContent = esc ? 'Mostrar painel' : 'Esconder painel'; this.setAttribute('aria-expanded', !esc); };
+
+  // parâmetros de link: ?andar=S&opc=B&sala=sala03-direcao
+  var q = new URLSearchParams(location.search);
+  if (q.get('andar') === 'S') ANDAR = 'S'; if (q.get('opc') === 'B') OPC = 'B';
+  var salaInicial = q.get('sala');
+
+  function tamanho(){ var w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', tamanho); tamanho();
+  var v = new THREE.Vector3();
+  function quadro(){ requestAnimationFrame(quadro); passo(); }
+  function passo(){
+    if (voo){ var agora = performance.now(); voo.t0 = voo.t0 || agora; voo.t = Math.min(1, (agora - voo.t0) / 900); var k = voo.t < .5 ? 2 * voo.t * voo.t : 1 - Math.pow(-2 * voo.t + 2, 2) / 2;
+      camera.position.lerpVectors(voo.p0, voo.p1, k); controls.target.lerpVectors(voo.a0, voo.a1, k);
+      camera.fov = voo.f0 + (voo.f1 - voo.f0) * k; camera.updateProjectionMatrix(); if (voo.t >= 1) voo = null; }
+    controls.update(); renderer.render(scene, camera);
+    var w = window.innerWidth, h = window.innerHeight;
+    rotulos.forEach(function(r){
+      v.copy(r.p).project(camera);
+      var dist = camera.position.distanceTo(r.p);
+      var ok = NOMES && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && (CIMA || dist < 6.5);
+      r.el.style.display = ok ? '' : 'none';
+      if (ok){ r.el.style.left = ((v.x + 1) / 2 * w) + 'px'; r.el.style.top = ((1 - v.y) / 2 * h) + 'px'; }
+    });
+  }
+  marcar();
+  carregar(arquivo(), function(){
+    mostrar();
+    if (salaInicial){ var c = META[arquivo()].cams.filter(function(c){ return c.id === salaInicial; })[0]; if (c) entrar(c, true); }
+  });
+  quadro();
+  window.__maquete = {estado:function(){ return {cam:camera.position.toArray().map(function(n){return +n.toFixed(2);}), alvo:controls.target.toArray().map(function(n){return +n.toFixed(2);}), voo:!!voo, cima:CIMA, fov:camera.fov}; }, passo:function(){ if (voo) voo.t0 = performance.now() - 5000; passo(); passo(); }, cima:function(){ document.getElementById('bCima').click(); }, entrar:function(id){ var c = META[arquivo()].cams.filter(function(c){ return c.id === id; })[0]; if (c) entrar(c, true); }, pronto:function(){ return !!atual; }};
+})();
+</script>
+</body>
+</html>
