@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Casa-escritório · Tour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--fundo:#0c1729;--card:rgba(12,20,40,.82);--linha:rgba(255,255,255,.12);--texto:#f3eee6;--suave:#a9b0c2;--ouro:#e9d9bd;--ponto:#4f8cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--fundo);color:var(--texto);font:400 15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{position:fixed;inset:0 0 auto 0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;z-index:20;background:linear-gradient(#0c1729ee,#0c172900)}
+.marca{display:flex;align-items:center;gap:12px;font:600 13px Inter;letter-spacing:.22em;text-transform:uppercase}
+.marca .sel{width:28px;height:28px;border:1px solid var(--ouro);display:grid;place-items:center;font:600 16px 'Cormorant Garamond';color:var(--ouro);letter-spacing:0}
+.marca small{color:var(--suave);font-weight:500;letter-spacing:.18em;font-size:11px}
+.andares{display:flex;gap:6px}
+.andares button{padding:8px 14px;border:1px solid var(--linha);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);transition:.25s}
+.andares button.on{background:var(--ouro);color:#151515;border-color:var(--ouro)}
+.andares button:hover:not(.on){color:var(--texto);border-color:#ffffff40}
+
+/* planta */
+#planta{position:fixed;inset:64px 356px 40px 0;display:grid;place-items:center;transition:opacity .6s ease}
+.palco{position:relative;width:min(100%,calc((100vh - 104px)*var(--ar,2)));aspect-ratio:var(--ar,2);transform-origin:50% 50%;transition:transform .9s cubic-bezier(.6,.05,.25,1)}
+.palco img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
+.ponto{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;display:grid;place-items:center}
+.ponto i{width:14px;height:14px;border-radius:50%;background:var(--ponto);box-shadow:0 0 0 4px #4f8cff40,0 2px 10px #000a;transition:transform .2s}
+.ponto::before{content:"";position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid var(--ponto);animation:pulso 2.2s infinite}
+.ponto:hover i,.ponto.foco i{transform:scale(1.35)}
+.ponto span{position:absolute;left:34px;white-space:nowrap;background:var(--card);backdrop-filter:blur(8px);border:1px solid var(--linha);padding:6px 10px;font-size:12px;opacity:0;transform:translateX(-4px);transition:.2s;pointer-events:none}
+.ponto:hover span,.ponto.foco span{opacity:1;transform:none}
+@keyframes pulso{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+
+.card{position:fixed;right:28px;top:50%;transform:translateY(-50%);width:300px;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--linha);padding:26px 24px;z-index:10;transition:opacity .5s}
+.card .eye{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--suave)}
+.card h1{font:500 34px/1.1 'Cormorant Garamond',serif;margin:8px 0 14px}
+.nums{display:flex;gap:22px;padding:12px 0;border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);margin-bottom:12px}
+.nums b{display:block;font:600 22px 'Cormorant Garamond',serif}
+.nums small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
+.card p{color:var(--suave);font-size:13px;margin-bottom:12px}
+.lista button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 0;border-bottom:1px solid #ffffff10;font-size:13px}
+.lista button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ponto);flex:none}
+.lista button::after{content:"›";margin-left:auto;color:var(--suave)}
+.lista button:hover{color:var(--ouro)}
+.dica{position:fixed;left:28px;bottom:22px;font-size:12px;color:var(--suave);z-index:10}
+
+/* sala */
+#sala{position:fixed;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease .25s;z-index:30;background:#05080f;display:flex;flex-direction:column}
+#sala.on{opacity:1;pointer-events:auto}
+.foto{position:relative;flex:1;min-height:0}
+#sala img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.06);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),opacity .35s}
+#sala.on img{transform:none}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 28px;border-top:1px solid var(--linha);background:#070b16}
+.voltar{padding:9px 14px;border:1px solid var(--linha);background:var(--card);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.voltar:hover{border-color:var(--ouro);color:var(--ouro)}
+.tit{flex:1;min-width:0}
+.tit small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--suave)}
+.tit b{display:block;font:500 20px/1.2 'Cormorant Garamond',serif}
+.abas{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.abas button{padding:8px 12px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:#0c1428cc;border:1px solid var(--linha);color:var(--suave)}
+.abas button.on{background:var(--ouro);color:#151515;border-color:var(--ouro)}
+.abas button:hover:not(.on){color:var(--texto)}
+.seta{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:1px solid var(--linha);background:var(--card);font-size:22px;display:grid;place-items:center}
+.seta.e{left:20px}.seta.d{right:20px}
+.seta:hover{border-color:var(--ouro);color:var(--ouro)}
+
+@media (max-width:900px){
+  header{padding:0 16px;height:auto;flex-direction:column;align-items:flex-start;gap:8px;padding-top:12px;padding-bottom:12px}
+  .marca small{display:none}
+  .andares button{padding:7px 10px;font-size:11px}
+  #planta{inset:104px 0 auto 0;place-items:start center}
+  .palco{width:100vw}
+  .card{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;transform:none;max-height:46vh;overflow:auto;padding:18px 16px}
+  .card h1{font-size:26px;margin:4px 0 8px}
+  .dica{display:none}
+  .barra{flex-direction:column;align-items:stretch;padding:12px 16px 16px;gap:10px}
+  .abas{max-width:none;justify-content:flex-start}
+  .seta{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><div class="sel">C</div><div>Casa-escritório <small>&nbsp;·&nbsp; Bessa · João Pessoa</small></div></div>
+  <nav class="andares" id="andares"></nav>
+</header>
+
+<section id="planta">
+  <div class="palco" id="palco"><img id="plantaImg" alt="Planta 3D do andar"></div>
+</section>
+<aside class="card" id="card">
+  <div class="eye" id="cardEye"></div>
+  <h1 id="cardTit"></h1>
+  <div class="nums" id="cardNums"></div>
+  <p>Toque num ponto azul para entrar na sala e ver como ela fica.</p>
+  <div class="lista" id="lista"></div>
+</aside>
+<div class="dica">Imagens geradas no Blender a partir das medidas da planta · luz quente à noite</div>
+
+<section id="sala">
+  <div class="foto">
+    <img id="salaImg" alt="">
+    <button class="seta e" id="ant" aria-label="Sala anterior">‹</button>
+    <button class="seta d" id="prox" aria-label="Próxima sala">›</button>
+  </div>
+  <div class="barra">
+    <div style="display:flex;gap:18px;align-items:center;min-width:0;flex:1">
+      <button class="voltar" id="voltar">← Planta</button>
+      <div class="tit"><small id="salaEye"></small><b id="salaTit"></b></div>
+    </div>
+    <div class="abas" id="abas"></div>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+let D, andar, sala = null;
+
+fetch('dados.json').then(r => r.json()).then(d => {
+  D = d;
+  const h = new URLSearchParams(location.hash.slice(1));
+  andar = D.andares.find(a => a.id === h.get('andar')) || D.andares[0];
+  $('andares').innerHTML = D.andares.map(a => `<button data-a="${a.id}">${a.nome}${a.opc ? ' · ' + a.opc.replace('Opção ', '') : ''}</button>`).join('');
+  $('andares').onclick = e => { const b = e.target.closest('button'); if (b) { fechar(true); mostrarAndar(b.dataset.a); } };
+  mostrarAndar(andar.id);
+  if (h.get('sala')) abrir(h.get('sala'), true);
+});
+
+function mostrarAndar(id) {
+  andar = D.andares.find(a => a.id === id);
+  document.querySelectorAll('#andares button').forEach(b => b.classList.toggle('on', b.dataset.a === id));
+  $('plantaImg').src = andar.img;
+  const palco = $('palco');
+  palco.style.setProperty('--ar', andar.W / andar.H);
+  palco.querySelectorAll('.ponto').forEach(p => p.remove());
+  andar.pontos.forEach(p => {
+    const s = D.salas[p.sala], b = document.createElement('button');
+    b.className = 'ponto'; b.style.left = p.x * 100 + '%'; b.style.top = p.y * 100 + '%';
+    b.dataset.s = p.sala; b.innerHTML = `<i></i><span>${curto(s.titulo)}</span>`;
+    b.onclick = () => abrir(p.sala);
+    palco.appendChild(b);
+  });
+  $('cardEye').textContent = andar.opc ? andar.opc : 'Segundo piso';
+  $('cardTit').textContent = andar.nome;
+  $('cardNums').innerHTML = `<div><b>${andar.pontos.length}</b><small>Ambientes</small></div><div><b>2,80</b><small>Pé-direito (m)</small></div>`;
+  $('lista').innerHTML = andar.pontos.map(p => `<button data-s="${p.sala}">${curto(D.salas[p.sala].titulo)}</button>`).join('');
+  $('lista').querySelectorAll('button').forEach(b => {
+    b.onclick = () => abrir(b.dataset.s);
+    b.onmouseenter = () => foco(b.dataset.s, true); b.onmouseleave = () => foco(b.dataset.s, false);
+  });
+  andar.pontos.forEach(p => { const i = new Image(); i.src = D.salas[p.sala].img; });
+  hash();
+}
+const curto = t => t.replace(/\s*\((.*?)\)/, '').trim();
+const foco = (id, on) => document.querySelectorAll(`.ponto[data-s="${id}"]`).forEach(p => p.classList.toggle('foco', on));
+
+function abrir(id, direto) {
+  const p = andar.pontos.find(p => p.sala === id); if (!p) return;
+  const s = D.salas[id], palco = $('palco');
+  if (!sala && !direto) {   // mergulha na planta em direção ao ponto
+    palco.style.transformOrigin = `${p.x * 100}% ${p.y * 100}%`;
+    palco.style.transform = 'scale(3)';
+    $('planta').style.opacity = 0; $('card').style.opacity = 0;
+  } else if (direto) { $('planta').style.opacity = 0; $('card').style.opacity = 0; }
+  const img = $('salaImg');
+  img.style.opacity = sala ? 0 : 1;
+  setTimeout(() => { img.src = s.img; img.style.opacity = 1; }, sala ? 180 : 0);
+  sala = id;
+  $('salaEye').textContent = andar.nome + (andar.opc ? ' · ' + andar.opc : '') + (s.med ? ' · ' + s.med : '');
+  $('salaTit').textContent = curto(s.titulo); $('salaImg').alt = s.titulo + (s.pessoas ? ' — ' + s.pessoas : '');
+  $('abas').innerHTML = andar.pontos.map(q => `<button data-s="${q.sala}" class="${q.sala === id ? 'on' : ''}">${curto(D.salas[q.sala].titulo).replace(/^Sala (\d+) · /, 'S$1 · ')}</button>`).join('');
+  $('abas').querySelectorAll('button').forEach(b => b.onclick = () => abrir(b.dataset.s));
+  $('sala').classList.add('on');
+  hash();
+}
+function fechar(rapido) {
+  if (!sala) return;
+  sala = null; $('sala').classList.remove('on');
+  const palco = $('palco');
+  if (rapido) { palco.style.transition = 'none'; }
+  palco.style.transform = 'none';
+  $('planta').style.opacity = 1; $('card').style.opacity = 1;
+  if (rapido) requestAnimationFrame(() => palco.style.transition = '');
+  hash();
+}
+function passo(d) {
+  if (!sala) return;
+  const ps = andar.pontos, i = ps.findIndex(p => p.sala === sala);
+  abrir(ps[(i + d + ps.length) % ps.length].sala);
+}
+function hash() { history.replaceState(null, '', '#andar=' + andar.id + (sala ? '&sala=' + sala : '')); }
+$('voltar').onclick = () => fechar();
+$('ant').onclick = () => passo(-1); $('prox').onclick = () => passo(1);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') fechar();
+  if (e.key === 'ArrowRight') passo(1);
+  if (e.key === 'ArrowLeft') passo(-1);
+});
+// arrastar para o lado no celular troca de sala
+let x0 = null;
+$('sala').addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive: true});
+$('sala').addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) passo(dx < 0 ? 1 : -1); x0 = null; });
+window.__tour = { abrir, fechar, passo, mostrarAndar, estado: () => ({ andar: andar && andar.id, sala }) };
+</script>
+</body>
+</html>

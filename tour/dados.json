@@ -1,0 +1,193 @@
+{
+ "andares": [
+  {
+   "id": "terreo-A",
+   "nome": "Térreo",
+   "opc": "Opção A",
+   "img": "img/planta-terreo-A.jpg",
+   "W": 2671,
+   "H": 1301,
+   "pontos": [
+    {
+     "sala": "sala06-comercial",
+     "x": 0.2474,
+     "y": 0.6424
+    },
+    {
+     "sala": "sala06-equipe-produtos",
+     "x": 0.1215,
+     "y": 0.7045
+    },
+    {
+     "sala": "sala08-kepler-vidro-A",
+     "x": 0.2288,
+     "y": 0.3902
+    },
+    {
+     "sala": "sala02-cowork-A",
+     "x": 0.4564,
+     "y": 0.5669
+    },
+    {
+     "sala": "reuniao",
+     "x": 0.3443,
+     "y": 0.5317
+    },
+    {
+     "sala": "recepcao",
+     "x": 0.1312,
+     "y": 0.4236
+    }
+   ]
+  },
+  {
+   "id": "terreo-B",
+   "nome": "Térreo",
+   "opc": "Opção B",
+   "img": "img/planta-terreo-B.jpg",
+   "W": 2671,
+   "H": 1301,
+   "pontos": [
+    {
+     "sala": "sala06-comercial",
+     "x": 0.2474,
+     "y": 0.6424
+    },
+    {
+     "sala": "sala06-equipe-produtos",
+     "x": 0.1215,
+     "y": 0.7045
+    },
+    {
+     "sala": "sala02-nordeste-vidro-B",
+     "x": 0.2288,
+     "y": 0.3902
+    },
+    {
+     "sala": "sala02-cowork-A",
+     "x": 0.4564,
+     "y": 0.5669
+    },
+    {
+     "sala": "reuniao",
+     "x": 0.3443,
+     "y": 0.5317
+    },
+    {
+     "sala": "recepcao",
+     "x": 0.1312,
+     "y": 0.4236
+    }
+   ]
+  },
+  {
+   "id": "superior",
+   "nome": "Andar de cima",
+   "opc": "",
+   "img": "img/planta-superior.jpg",
+   "W": 2717,
+   "H": 1303,
+   "pontos": [
+    {
+     "sala": "sala04-agr",
+     "x": 0.1385,
+     "y": 0.6264
+    },
+    {
+     "sala": "sala01-via-online",
+     "x": 0.2962,
+     "y": 0.5159
+    },
+    {
+     "sala": "sala03-direcao",
+     "x": 0.4557,
+     "y": 0.4598
+    },
+    {
+     "sala": "sala05-construtora",
+     "x": 0.6938,
+     "y": 0.3759
+    }
+   ]
+  }
+ ],
+ "salas": {
+  "sala06-comercial": {
+   "titulo": "Sala 06 · Comercial/Produtos",
+   "pessoas": "Thiago, Guilherme, Fillipp",
+   "med": "5,99 × 3,33 m",
+   "area": 20.06,
+   "img": "img/sala06-comercial.jpg"
+  },
+  "sala06-equipe-produtos": {
+   "titulo": "Equipe dos Produtos (sala grande)",
+   "pessoas": "Júlia, Leya, Stefânia + 3 estagiários (tarde)",
+   "med": "≈ 4,0 × 3,0 m + 2,7 × 1,5 m",
+   "area": 15.8,
+   "img": "img/sala06-equipe-produtos.jpg"
+  },
+  "sala08-kepler-vidro-A": {
+   "titulo": "Sala 08 · Kepler (opção A, sala de vidro)",
+   "pessoas": "Kepler + estagiário (tarde)",
+   "med": "≈ 3,8 × 3,3 m",
+   "area": 12.7,
+   "img": "img/sala08-kepler-vidro-A.jpg"
+  },
+  "sala02-cowork-A": {
+   "titulo": "Sala 02 · Nordeste Certificadora (opção A, cowork)",
+   "pessoas": "Ju, Bárbara, Felipe",
+   "med": "5,99 × 3,50 m",
+   "area": 20.87,
+   "img": "img/sala02-cowork-A.jpg"
+  },
+  "reuniao": {
+   "titulo": "Sala de reunião",
+   "pessoas": "mesa de 6 lugares · TV",
+   "med": "3,15 × 3,15 m",
+   "area": 9.92,
+   "img": "img/reuniao.jpg"
+  },
+  "recepcao": {
+   "titulo": "Recepção (sala de vidro)",
+   "pessoas": "sofá + 2 puffs",
+   "med": "≈ 3,8 × 3,0 m",
+   "area": 11.5,
+   "img": "img/recepcao.jpg"
+  },
+  "sala02-nordeste-vidro-B": {
+   "titulo": "Sala 02 · Nordeste Certificadora (opção B, sala de vidro)",
+   "pessoas": "Ju, Bárbara, Felipe",
+   "med": "≈ 3,8 × 3,3 m",
+   "area": 12.7,
+   "img": "img/sala02-nordeste-vidro-B.jpg"
+  },
+  "sala04-agr": {
+   "titulo": "Sala 04 · AGR Online/Rede Brasil",
+   "pessoas": "Tairys (cabeceira), Bruno, Esther, Marcone, Bia",
+   "med": "4,42 × 3,00 m",
+   "area": 13.26,
+   "img": "img/sala04-agr.jpg"
+  },
+  "sala01-via-online": {
+   "titulo": "Sala 01 · Via Online",
+   "pessoas": "Márcio (atrás), Ítaly, Larissa",
+   "med": "3,09 × 3,33 m",
+   "area": 10.29,
+   "img": "img/sala01-via-online.jpg"
+  },
+  "sala03-direcao": {
+   "titulo": "Sala 03 · Direção",
+   "pessoas": "Willian",
+   "med": "3,09 × 3,15 m",
+   "area": 9.73,
+   "img": "img/sala03-direcao.jpg"
+  },
+  "sala05-construtora": {
+   "titulo": "Sala 05 · SF Nordeste Construtora",
+   "pessoas": "Jacy, Jordana",
+   "med": "3,09 × 4,87 m",
+   "area": 15.05,
+   "img": "img/sala05-construtora.jpg"
+  }
+ }
+}
